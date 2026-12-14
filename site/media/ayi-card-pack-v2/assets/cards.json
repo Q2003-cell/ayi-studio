@@ -1,0 +1,123 @@
+{
+  "series": "ayi studio · 灵感收藏卡",
+  "version": 3,
+  "cardSize": [
+    750,
+    1050
+  ],
+  "cardBack": "back.webp",
+  "pack": {
+    "size": [
+      624,
+      1074
+    ],
+    "sealed": "pack.webp",
+    "top": "pack-tear.webp",
+    "body": "pack-body.webp",
+    "tearLineY": 0.0733
+  },
+  "cards": [
+    {
+      "no": "01",
+      "id": "winter",
+      "name": "Winter Cottage",
+      "en": "Winter Cottage",
+      "rank": "SR",
+      "rarity": "holo",
+      "fullArtImage": "01-winter.webp",
+      "foilMask": "art-mask.png",
+      "backImage": "back.webp"
+    },
+    {
+      "no": "02",
+      "id": "mail",
+      "name": "Paw Post",
+      "en": "Paw Post",
+      "rank": "SR",
+      "rarity": "holo",
+      "fullArtImage": "02-mail.webp",
+      "foilMask": "art-mask.png",
+      "backImage": "back.webp"
+    },
+    {
+      "no": "03",
+      "id": "roam",
+      "name": "Paper Trails",
+      "en": "Paper Trails",
+      "rank": "SSR",
+      "rarity": "ultra",
+      "fullArtImage": "03-roam.webp",
+      "foilMask": "art-mask.png",
+      "backImage": "back.webp"
+    },
+    {
+      "no": "04",
+      "id": "girl",
+      "name": "Little Explorer",
+      "en": "Little Explorer",
+      "rank": "R",
+      "rarity": "rare",
+      "fullArtImage": "04-girl.webp",
+      "foilMask": "art-mask.png",
+      "backImage": "back.webp"
+    },
+    {
+      "no": "05",
+      "id": "cloud",
+      "name": "Cloud Studio",
+      "en": "Cloud Studio",
+      "rank": "R",
+      "rarity": "rare",
+      "fullArtImage": "05-cloud.webp",
+      "foilMask": "art-mask.png",
+      "backImage": "back.webp"
+    },
+    {
+      "no": "06",
+      "id": "westie-hug",
+      "name": "One More Hug",
+      "en": "One More Hug",
+      "rank": "UR",
+      "rarity": "secret",
+      "backImage": "06-westie-hug-before.webp",
+      "fullArtImage": "06-westie-hug-after.webp",
+      "autoFlip": false,
+      "backFoilMask": "westie-art-mask.png",
+      "foilMask": "westie-frame-mask.png"
+    },
+    {
+      "no": "07",
+      "id": "westie-dream",
+      "name": "Daydream",
+      "en": "Daydream",
+      "rank": "UR",
+      "rarity": "secret",
+      "backImage": "07-westie-dream-before.webp",
+      "fullArtImage": "07-westie-dream-after.webp",
+      "autoFlip": false,
+      "backFoilMask": "westie-art-mask.png",
+      "foilMask": "westie-frame-mask.png"
+    },
+    {
+      "no": "08",
+      "id": "westie-snap",
+      "name": "Say Cheese",
+      "en": "Say Cheese",
+      "rank": "UR",
+      "rarity": "secret",
+      "backImage": "08-westie-snap-before.webp",
+      "fullArtImage": "08-westie-snap-after.webp",
+      "autoFlip": false,
+      "backFoilMask": "westie-art-mask.png",
+      "foilMask": "westie-frame-mask.png"
+    }
+  ],
+  "totalCards": 8,
+  "firstPacks": [
+    "UR",
+    null,
+    "UR",
+    "UR"
+  ],
+  "secretChance": 0.09
+}

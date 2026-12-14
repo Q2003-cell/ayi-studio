@@ -1,0 +1,105 @@
+body{background:radial-gradient(ellipse at 50% 46%,#f6eddf 18%,#e9dfd1 78%,#e4d8c8 100%);}
+body.night{background:radial-gradient(ellipse at 50% 48%,#606779 0%,#414859 54%,#323b4b 100%);--ui-glass:rgba(51,53,59,.86)}
+/* The three header modules share one cross axis, including on narrow screens. */
+.topbar {
+  --cloud-width: 120px;
+  display: flex;
+  align-items: center;
+  gap: clamp(8px, 1.2vw, 18px);
+  padding: calc(clamp(8px, 1.2vw, 16px) + env(safe-area-inset-top, 0px))
+    max(clamp(10px, 2vw, 28px), env(safe-area-inset-right, 0px)) 8px
+    max(clamp(10px, 2vw, 28px), env(safe-area-inset-left, 0px));
+}
+.topbar .tools { flex: 0 0 auto; }
+.topbar .logo {
+  position: relative;
+  display: block;
+  flex: 0 0 var(--cloud-width);
+  width: var(--cloud-width);
+  border-radius: 12px;
+  opacity: 0;
+  transform: translateY(5px);
+  transition: opacity 1s ease, transform 1s ease;
+}
+.room-ready .logo { opacity: 1; transform: none; }
+.logo img {
+  /* The denser lower line puts the ink center at 56% of the image height. */
+  translate: 0 -5.9%;
+  display: block; width: 100%; height: auto; pointer-events: none; user-select: none;
+  filter: drop-shadow(0 1px 1px rgba(64, 73, 93, .23));
+  transition: scale .32s ease, filter 1.2s ease, opacity .36s ease;
+}
+.room-ready .logo img { animation: cloud-float 6s ease-in-out 1s infinite; }
+@keyframes cloud-float { 0%, 100% { transform: translateY(2px); } 50% { transform: translateY(-2px); } }
+@media (hover: hover) { .logo:hover img { scale: 1.04; } }
+.logo:focus-visible img { scale: 1.04; }
+/* The sunset crop includes its own halo around the same lettering bounds. */
+.logo .sunset-logo {
+  position: absolute; left: -6%; top: -12.2%; width: 112.15%;
+  opacity: 0; filter: none;
+}
+body[data-time="sunset"] .logo img:first-child { opacity: 0; }
+body[data-time="sunset"] .logo .sunset-logo { opacity: 1; }
+body.night .logo img { filter: drop-shadow(0 0 2.2px #fff1d7a6) drop-shadow(0 1px 1.4px #24304777); }
+.topbar .nav {
+  max-width: calc(100vw - 360px);
+  flex-wrap: nowrap; justify-content: flex-start;
+  overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
+}
+.topbar .nav::-webkit-scrollbar { display: none; }
+.topbar .nav button { flex: 0 0 auto; }
+@media (max-width: 1249px) {
+  .topbar { --cloud-width: clamp(64px, 10vw, 104px); }
+}
+@media (max-width: 760px) {
+  .topbar .nav { flex: 1 1 auto; max-width: none; }
+}
+@media (max-width: 640px) {
+  .topbar { --cloud-width: clamp(48px, 13vw, 76px); gap: 6px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .topbar .logo, .room-ready .logo img { animation: none; transition: none; transform: none; }
+  .logo img, .logo:hover img, .logo:focus-visible img { transition: none; scale: 1; }
+}
+.hero .hi,.hero p:empty,.hint{display:none}
+.hero h1{font-size:clamp(22px,2.1vw,32px);margin:0 0 10px}
+.hero .btn{padding:8px 15px}
+.tag{padding:4px 10px;font-size:12px;font-weight:550;background:rgba(255,249,236,.92);box-shadow:0 2px 6px rgba(60,45,31,.13)}
+/* A stationary pointer can still click where it first entered the floating button. */
+.tag-target { position: absolute; pointer-events: none; }
+.tag-target.holding { pointer-events: auto; cursor: pointer; }
+#labels.away .tag-target { pointer-events: none; }
+.tag { position: fixed; z-index: 1; }
+/* Center the Chinese label within the space reserved for the collapsed English label. */
+.tag .txt { translate: 3px 0; transition: translate .25s; }
+.tag:is(.tag-hover, .on, :focus-visible) .txt { translate: 0; }
+.tag::before{inset:-3px}
+.tag small{font-size:12px}
+.chatfab{bottom:calc(26px + env(safe-area-inset-bottom,0px));background:#f5ead4;color:#483c32}
+.chatfab i{background:#597653;box-shadow:none}
+.daynight{width:auto;height:34px;min-width:62px;font-size:13px;padding:0 12px}
+.daynight:hover{transform:none}
+@media(max-width:760px){.hero{bottom:calc(68px + env(safe-area-inset-bottom,0px))}.hero h1{font-size:22px}.chatfab{bottom:calc(70px + env(safe-area-inset-bottom,0px))}.tag{font-size:11px;padding:3px 7px}.tag::before{inset:-2px}.tag.tag-hover,.tag:focus-visible{scale:1}}
+
+#environment-controls:not([hidden]){display:flex;gap:8px;align-items:center}
+#daynight[hidden],#environment-controls[hidden],body.flat #environment-controls{display:none}
+.weather-toggle{width:40px;height:40px;border:0;border-radius:50%;padding:10px;display:grid;place-items:center;background:var(--ui-glass);color:var(--ui-fg);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.weather-toggle svg{width:20px;height:20px}
+.weather-toggle:hover{background:var(--paper);color:var(--ink)}
+body.night .hero h1{text-shadow:0 1px 4px #223048}
+@media(min-width:761px){.topbar .nav{min-width:0;flex-shrink:1;background:rgba(249,251,253,.86);color:#1c2342}.nav button.on{color:#fff}.nav button small{display:inline}}
+@media(max-width:760px){.tools,#environment-controls:not([hidden]){gap:5px}}
+
+#avatar-material-panel {
+  position: fixed; z-index: 22; top: calc(68px + env(safe-area-inset-top, 0px)); right: 16px;
+  width: min(240px, calc(100vw - 32px)); max-height: calc(100% - 150px); overflow: auto;
+  border: 1px solid #dad2c6; border-radius: 14px; color: #322e2b; background: #fbf8f2;
+  box-shadow: 0 5px 20px #30251c20; font: 13px/1.5 var(--f-body); accent-color: #685644;
+}
+#avatar-material-panel summary { padding: 10px 14px; cursor: pointer; font-weight: 650; }
+.material-controls { padding: 0 14px 14px; display: grid; gap: 7px; }
+.material-range { display: grid; grid-template-columns: 1fr auto; align-items: center; }
+.material-range output { font-variant-numeric: tabular-nums; }
+.material-range input { grid-column: 1 / -1; width: 100%; margin: 3px 0; }
+.material-presets { display: flex; gap: 6px; margin-top: 4px; }
+.material-presets button { border: 1px solid #d4c6b8; border-radius: 8px; background: #fffdf9; padding: 5px 9px; }

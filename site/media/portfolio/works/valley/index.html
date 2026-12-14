@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#173c34">
+<title>溪谷风车 · 横版冒险</title>
+<link rel="stylesheet" href="../../assets/return.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav class="portfolio-return" aria-label="小屋导航"><a href="../../../../?v=gift-motion-20261211">返回小屋</a><span>溪谷冒险</span></nav>
+<main class="shell">
+  <header class="bar">
+    <a class="brand" href="#game" aria-label="溪谷风车，回到关卡"><span aria-hidden="true">✿</span>溪谷风车</a>
+    <nav class="tabs" aria-label="页面">
+      <button data-tab="game" aria-pressed="true">关卡</button>
+      <button data-tab="motion" aria-pressed="false">动作预览</button>
+      <button data-tab="layers" aria-pressed="false">场景图层</button>
+    </nav>
+    <button id="mute" class="sound" type="button" aria-pressed="true" title="切换音效">音效关</button>
+  </header>
+  <section id="game" aria-label="可玩关卡">
+    <div id="stage" class="stage" tabindex="0" aria-label="游戏画面，方向键移动，空格跳跃">
+      <div id="world"></div>
+      <div class="vignette"></div>
+      <div class="hud">
+        <span class="location" id="location">商店起点</span>
+        <span class="collect" title="水晶"><i class="diamond"></i><b id="gems">0</b><small>/ 7</small></span>
+        <span class="collect" title="金币"><i class="coin"></i><b id="coins">0</b></span>
+        <span class="health" id="health" title="体力">♥ ♥ ♥</span>
+        <button id="pause" class="hud-button" title="暂停或继续" aria-label="暂停或继续">Ⅱ</button>
+      </div>
+      <div id="hint" class="hint" aria-live="polite"></div>
+      <div id="toast" class="toast" role="status"></div>
+      <div id="fade" class="fade" aria-hidden="true"></div>
+      <div id="overlay" class="overlay">
+        <article>
+          <div id="overlay-kicker" class="eyebrow">草甸与晶矿</div>
+          <h1 id="overlay-title">从树屋出发</h1>
+          <p id="overlay-copy">跳上水晶高台，搭矿车跨过溪谷，穿过洞窟后登上旗台。</p>
+          <button id="play" class="primary">开始冒险 <span aria-hidden="true">→</span></button>
+          <button id="restart" class="quiet" hidden>重新开始</button>
+        </article>
+      </div>
+      <div id="touch" class="touch" aria-label="触屏控制">
+        <div><button data-key="ArrowLeft" aria-label="向左">←</button><button data-key="ArrowRight" aria-label="向右">→</button><button data-key="ShiftLeft">跑</button></div>
+        <div><button data-key="KeyX">剑</button><button data-key="KeyE">交互</button><button data-key="ArrowDown">探身</button><button data-key="Space">跳</button></div>
+      </div>
+    </div>
+    <div class="under">
+      <div class="route-title"><b>冒险路线</b><span id="route-status">从商店起点出发</span></div>
+      <ol id="route" class="route" aria-label="九个关卡节点"></ol>
+      <div class="keys" aria-label="键盘操作">
+        <span><kbd>←</kbd><kbd>→</kbd> 行走</span><span><kbd>Shift</kbd> 小跑</span>
+        <span><kbd>空格</kbd> 跳跃</span><span><kbd>↑</kbd><kbd>E</kbd> 交互</span>
+        <span><kbd>↓</kbd> 矿车探身</span><span><kbd>X</kbd> 挥剑</span><span><kbd>R</kbd> 回检查点</span>
+      </div>
+    </div>
+  </section>
+  <section id="motion" class="workbench" aria-labelledby="motion-title" hidden>
+    <div class="section-head"><div><h1 id="motion-title">角色动作预览</h1><p>游戏和预览共用同一套骨骼与动画。</p></div><button id="slow" class="secondary" aria-pressed="false">慢放</button></div>
+    <div class="motion-main">
+      <div class="motion-stage"><canvas id="motion-live" width="720" height="360" aria-label="当前动作动画"></canvas><div id="motion-phase" class="phase-label"></div></div>
+      <div class="motion-controls">
+        <div class="seg" aria-label="选择动作"><button data-action="walk" aria-pressed="true">走路</button><button data-action="run" aria-pressed="false">小跑</button><button data-action="jump" aria-pressed="false">跳跃</button><button data-action="slash" aria-pressed="false">挥剑</button></div>
+        <label for="motion-time">逐帧查看</label><input id="motion-time" type="range" min="0" max="1000" value="0">
+        <button class="secondary" id="motion-play">暂停预览</button>
+        <button class="secondary" id="bones" aria-pressed="false">显示骨骼</button>
+      </div>
+    </div>
+    <h2>跳跃四阶段</h2>
+    <div class="pose-grid">
+      <button data-pose="launch" class="pose"><canvas width="260" height="185"></canvas><b>起跳</b><span>双脚先向上收</span></button>
+      <button data-pose="apex" class="pose"><canvas width="260" height="185"></canvas><b>到顶</b><span>双脚收紧，披风仍上扬</span></button>
+      <button data-pose="fall" class="pose"><canvas width="260" height="185"></canvas><b>下落</b><span>双脚伸向地面</span></button>
+      <button data-pose="land" class="pose"><canvas width="260" height="185"></canvas><b>落地</b><span>身体先压低，披风和背包随后沉下</span></button>
+    </div>
+    <h2>角色分件</h2><div id="parts" class="part-grid"></div>
+  </section>
+  <section id="layers" class="workbench" aria-labelledby="layers-title" hidden>
+    <div class="section-head"><div><h1 id="layers-title">场景图层</h1><p>拖动镜头，观察云、梯田、地形与前景的相对位移。</p></div><button id="layers-reset" class="secondary">重置图层</button></div>
+    <div id="layer-stage" class="layer-stage" aria-label="图层实时预览"></div>
+    <label class="camera-range" for="layer-camera">镜头位置 <input id="layer-camera" type="range" min="0" max="1000" value="500"></label>
+    <div id="layer-controls" class="layer-controls"></div>
+  </section>
+  <footer>Three.js · 可离线游玩</footer>
+</main>
+<script src="vendor/three.min.js"></script>
+<script src="src/rig.js"></script>
+<script src="src/world.js"></script>
+<script src="src/game.js"></script>
+<script src="src/ui.js"></script>
+</body>
+</html>

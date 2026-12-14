@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#233b32" />
+    <title>The Paper Island · Fable Street</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='9' fill='%23263e33'/%3E%3Cpath fill='%23f5eedd' d='M5 9l14 3v20L5 28zm30 0l-14 3v20l14-4z'/%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="book.css" />
+  </head>
+  <body>
+    <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <defs>
+        <symbol id="book-icon" viewBox="0 0 44 38">
+          <path
+            d="M22 33c-4-4-11-6-19-6V8c8 0 15 2 19 6 4-4 11-6 19-6v19c-8 0-15 2-19 6Z"
+          />
+          <path
+            d="M22 14v19M6 22c5 .2 10 1.8 13 4m6 0c3-2.2 8-3.8 13-4M8 7V4c4 0 8 2 11 5m6 0c3-3 7-5 11-5v3"
+          />
+          <path
+            d="m21.8 2 .8 2.1 2.2.7-2.2.8-.8 2.1-.7-2.1-2.2-.8 2.2-.7Z"
+            fill="currentColor"
+            stroke="none"
+          />
+        </symbol>
+        <symbol id="arrow" viewBox="0 0 24 24">
+          <path d="M4 12h15m-6-6 6 6-6 6" />
+        </symbol>
+        <symbol id="sound" viewBox="0 0 24 24">
+          <path d="M4 9h4l5-4v14l-5-4H4zM16 8c2 2 2 6 0 8m3-11c4 4 4 10 0 14" />
+        </symbol>
+        <symbol id="mute" viewBox="0 0 24 24">
+          <path d="M4 9h4l5-4v14l-5-4H4zM17 9l5 6m0-6-5 6" />
+        </symbol>
+        <symbol id="hand" viewBox="0 0 24 24">
+          <path
+            d="m4 14 3.7 1.7-1.2-9c-.3-1.6 1.7-2.1 2.1-.5l1.3 5.2.2-7.2c.1-1.6 2.2-1.6 2.2.1l.4 6.4 1-5c.3-1.4 2.2-1.1 2 .3l-.4 5.4 1.1-3c.5-1.3 2.2-.6 2 .6l-.8 6.1c-.3 3.2-1.6 6.2-5.5 6.2-2.5 0-3.2-1.1-4.8-2.7L3 15.5c-.8-.9.1-2.2 1-1.5Z"
+          />
+        </symbol>
+        <symbol id="cards" viewBox="0 0 24 24">
+          <rect x="9" y="5" width="11" height="15" rx="1.5" />
+          <path d="m6 17-3-13 11-2m.6 7 2.2 3.5-2.2 3.5-2.2-3.5Z" />
+        </symbol>
+        <symbol id="close" viewBox="0 0 24 24">
+          <path d="m5 5 14 14M19 5 5 19" />
+        </symbol>
+      </defs>
+    </svg>
+    <div class="table-grain" aria-hidden="true"></div>
+    <div class="shell">
+      <header>
+        <div class="brand">
+          <a class="brand-tile portfolio-back" href="../../../../?v=gift-motion-20261211" aria-label="返回小屋" title="返回小屋">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>
+          </a>
+          <div>
+            <div class="brandname">The Paper Island</div>
+            <div class="imprint">A POP-UP STORY</div>
+          </div>
+        </div>
+        <div class="publisher">
+          <span class="press">Fable Street</span
+          ><span class="date">DEC. 02, 2026</span>
+        </div>
+        <div class="tools">
+          <button
+            class="tool"
+            id="view-toggle"
+            aria-label="See the whole book"
+            title="See the whole book"
+            aria-pressed="false"
+          >
+            <svg viewBox="0 0 24 24">
+              <path d="M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5M7 13l5 3 5-3-5-3z" />
+            </svg></button
+          ><button
+            class="tool sound"
+            id="audio"
+            aria-label="Turn sound on"
+            aria-pressed="false"
+            title="Turn sound on"
+          >
+            <svg><use href="#mute" /></svg>
+          </button>
+          <button
+            class="tool"
+            id="cards-open"
+            aria-label="Spirit cards"
+            title="Spirit cards"
+          >
+            <svg><use href="#cards" /></svg>
+          </button>
+          <button class="tool contents-tool" id="contents-open">
+            <svg><use href="#book-icon" /></svg>Contents
+          </button>
+        </div>
+      </header>
+      <main id="stage" aria-label="Interactive pop-up storybook">
+        <div id="world"></div>
+        <div class="chapterhead">
+          <div class="eyebrow">
+            <span class="rule"></span><span id="chapter-count"></span>
+          </div>
+          <h1 id="chapter-title">The Bell Gate</h1>
+          <div class="location"><span id="place"></span></div>
+          <button id="unfold" class="action">
+            <span class="spark" aria-hidden="true">✧</span
+            ><span id="action-text"></span>
+          </button>
+        </div>
+        <div id="aria-status" class="sr" aria-live="polite"></div>
+        <p id="accessible-verse" class="sr"></p>
+      </main>
+      <footer>
+        <div class="notes">
+          <div class="ledger">
+            <span class="quill">❧</span> FLIP’S FIELD NOTES
+          </div>
+          <p id="excerpt"></p>
+          <button class="read-link" id="read-open">
+            Read the verse <span aria-hidden="true">↗</span>
+          </button>
+        </div>
+        <div class="turn-dock">
+          <div class="dock-title">
+            <span id="hint">Drag a corner to turn</span
+            ><span id="folio-count">01 / 05</span>
+          </div>
+          <div class="nav-row">
+            <button
+              class="round previous"
+              aria-label="Previous spread"
+              id="prev"
+            >
+              <svg><use href="#arrow" /></svg>
+            </button>
+            <nav id="chapters" aria-label="Chapter index"></nav>
+            <button class="round next" aria-label="Next spread" id="next">
+              <svg><use href="#arrow" /></svg>
+            </button>
+          </div>
+        </div>
+      </footer>
+    </div>
+    <dialog id="contents" aria-labelledby="contents-title">
+      <div class="cab-head">
+        <div>
+          <div class="ledger">THE PAPER ISLAND</div>
+          <h2 id="contents-title">Contents</h2>
+        </div>
+        <button class="round" data-dismiss aria-label="Close contents">
+          <svg><use href="#close" /></svg>
+        </button>
+      </div>
+      <div id="route-list"></div>
+    </dialog>
+    <dialog id="reader" aria-labelledby="reader-title">
+      <div class="cab-head">
+        <div>
+          <div id="reader-plate" class="ledger"></div>
+          <h2 id="reader-title"></h2>
+        </div>
+        <button class="round" data-dismiss aria-label="Close verse">
+          <svg><use href="#close" /></svg>
+        </button>
+      </div>
+      <div class="read-body">
+        <img id="read-character" alt="" />
+        <div>
+          <p id="read-verse"></p>
+          <i id="read-place"></i>
+        </div>
+      </div>
+    </dialog>
+    <dialog id="cabinet" aria-label="Spirit cards">
+      <div class="cab-head">
+        <div>
+          <div class="ledger"><span class="lozenge"></span> FABLE STREET</div>
+          <h2>Spirit cards</h2>
+        </div>
+        <button class="round" id="cards-close" aria-label="Close spirit cards">
+          <svg><use href="#close" /></svg>
+        </button>
+      </div>
+      <div id="card-grid"></div>
+    </dialog>
+    <script src="vendor/three.min.js"></script>
+    <script src="paper-art.js"></script>
+    <script src="pages.js"></script>
+    <script src="field-plates.js"></script>
+    <script src="theatre.js"></script>
+    <script src="storybook.js"></script>
+  </body>
+</html>

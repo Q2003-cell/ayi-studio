@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#8ecaea"><title>Delivery Day · 晴夏海港</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23d34a38' d='M5 29h22L20 8H12zM5 8h22L16 0z'/%3E%3Cpath fill='%23fff0ce' d='M10 15h12l2 6H8z'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="controls.css">
+</head><body>
+<canvas id="view" tabindex="-1" aria-label="双城自由飞行"></canvas>
+<header aria-label="飞行设置">
+  <nav class="glass" id="styles" aria-label="画风">
+    <button data-style="moebius" title="莫比乌斯清线 (1)" aria-pressed="false"><span>莫比乌斯</span>清线</button>
+    <button data-style="ghibli" title="吉卜力晴夏 (2)" aria-pressed="true"><span>吉卜力</span>晴夏</button>
+    <button data-style="golden" title="金色黄昏 (3)" aria-pressed="false"><span>金色</span>黄昏</button>
+  </nav>
+  <nav class="glass" id="cities" aria-label="城市">
+    <button data-city="harbour" aria-pressed="true">海港风车城</button>
+    <button data-city="prague" aria-pressed="false">布拉格河谷</button>
+  </nav>
+  <nav class="glass" id="actions" aria-label="飞行操作">
+    <button id="cam" type="button" title="切换机位 (C)">飞行视角</button>
+    <button id="route" type="button" aria-pressed="true">自动巡航</button>
+  </nav>
+</header>
+<output id="shot" class="glass" role="status"></output>
+<footer><div class="glass"><details id="help"><summary>操作</summary><div class="panel">
+<dl class="desktop"><dt>加速 / 减速</dt><dd>W / S</dd><dt>左右转弯</dt><dd>A / D</dd><dt>上升 / 下降</dt><dd>空格 / Shift</dd><dt>清线 / 晴夏 / 黄昏</dt><dd>1 / 2 / 3</dd><dt>切换机位</dt><dd>C</dd><dt>重新起飞</dt><dd>R</dd><dt>隐藏 / 显示</dt><dd>H</dd></dl>
+<dl class="touch"><dt>拖动画面</dt><dd>左右转弯，上下升降</dd><dt>隐藏界面后</dt><dd>轻点画面恢复</dd></dl>
+</div></details><label>起飞点<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+<select id="start" aria-label="选择起飞点"><option value="" disabled selected>起飞点</option><option value="light">灯塔长堤</option><option value="clock">钟楼广场</option><option value="mill">风车山坡</option><option value="bridge">六孔高架桥</option><option value="arch">石灰岩海拱</option><option value="cloud">云海</option></select></label></div><div class="glass"><button id="hide" aria-label="隐藏界面" title="隐藏界面 (H)" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5"/><circle cx="12" cy="12" r="2.8"/></svg></button></div></footer>
+<div id="loading" role="status" class="loader"><span id="fatal">Delivery Day</span></div>
+<script type="module">
+const fail=()=>{const box=document.getElementById('fatal');box.className='error';box.textContent=location.protocol==='file:'?'请通过「启动双城试玩.command」打开游戏。':'无法启动飞行画面，请开启浏览器图形加速后重试。';if(location.protocol!=='file:'){const button=document.createElement('button');button.textContent='重试';button.onclick=()=>location.reload();box.appendChild(button);}};
+import('./main.js').catch(e=>{console.error(e);fail();});
+</script></body></html>

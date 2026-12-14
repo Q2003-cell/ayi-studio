@@ -1,0 +1,38 @@
+:root{--ink:#252c43;--paper:#fbf6e7;--pad:clamp(16px,2.8vw,42px);--space:clamp(8px,1.03vw,18px);font:500 14px/1.42 -apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif;color-scheme:light;color:var(--ink)}
+*{box-sizing:border-box}
+body,html{margin:0;width:100%;height:100%;overflow:hidden;background:#acd8ed;user-select:none}
+canvas{display:block;width:100%;height:100%;touch-action:none;outline:0}
+header,footer{position:fixed;left:max(var(--pad),env(safe-area-inset-left));right:max(var(--pad),env(safe-area-inset-right));display:flex;align-items:center;pointer-events:none;gap:var(--space)}
+header{top:max(var(--pad),env(safe-area-inset-top));justify-content:center}
+footer{bottom:max(var(--pad),env(safe-area-inset-bottom));justify-content:space-between}
+.glass{display:flex;align-items:center;padding:clamp(4px,.42vw,7px);background:rgba(63,59,72,.48);color:#fffdf4;box-shadow:inset 0 0 0 1.25px #fff9f14d,0 5px 17px #2c293927;backdrop-filter:blur(20px) saturate(.62);-webkit-backdrop-filter:blur(20px) saturate(.62);border-radius:99px;pointer-events:auto;white-space:nowrap}
+button,summary,label,select{font:inherit;text-decoration:none;letter-spacing:.045em;white-space:nowrap;cursor:pointer;border:0;color:inherit;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button,summary,label{background:none;display:inline-flex;align-items:center;justify-content:center;gap:.45em;padding:0 1.12em;min-height:2.36em;border-radius:80px;text-shadow:0 1px 3px #201c2d33;transition:background .18s,color .18s,box-shadow .18s}
+header .glass{font-size:clamp(14px,1.49vw,23px);font-weight:550}
+header button{min-height:max(36px,2.36em)}
+@media(hover:hover){button:hover,summary:hover,label:hover{background:#fff9ee27}}
+button[aria-pressed=true]:not(#route),button[aria-expanded=true],details[open] summary,.loader button{background:var(--paper);color:var(--ink);font-weight:650;text-shadow:none;box-shadow:0 3px 10px #15173232}
+button:focus-visible,summary:focus-visible,label:focus-within{outline:2px solid #fff9da;outline-offset:2px}
+footer .glass{padding:4px;font-size:14px}footer button,summary,label{min-height:36px}#hide{padding:0;width:36px}
+label,details{position:relative}select{position:absolute;inset:0;width:100%;height:100%;opacity:0}summary{list-style:none}summary::-webkit-details-marker{display:none}
+svg{width:1.25em;height:1.25em;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#route[aria-pressed=false]{color:var(--ink);background:var(--paper);text-shadow:none}
+.panel{position:absolute;left:0;bottom:calc(100% + 12px);border-radius:19px;background:#fff9ebf5;padding:16px 19px;color:var(--ink);box-shadow:0 5px 21px #1e263223}
+dl{margin:0;display:grid;grid-template-columns:1fr auto;gap:8px 24px;font-size:13px}dd{margin:0;text-align:right;font-weight:600}.touch{display:none}
+#shot{position:fixed;left:50%;bottom:10%;font-size:14px;pointer-events:none;transform:translate(-50%,8px);opacity:0;padding:7px 19px;transition:opacity .24s,transform .24s}
+#shot.show{transform:translate(-50%,0);opacity:1}
+.loader{position:fixed;inset:0;display:grid;place-items:center;background:#f7ecd4;font:italic bold 38px Georgia,serif;letter-spacing:-.05em}
+.loader[hidden],.clean header,.clean footer,.clean #shot{display:none}.clean canvas{cursor:none}.error{font:16px/1.6 system-ui;letter-spacing:0;text-align:center;padding:20px}.error button{margin:18px auto;display:flex}
+@media(pointer:coarse){.desktop{display:none}.touch{display:grid;grid-template-columns:1fr;min-width:150px;gap:5px}.touch dd{text-align:left;font-weight:400}}
+@media(max-width:940px){header button{padding:0 .83em}header .glass{font-size:13px}:root{--pad:14px}}
+@media(max-width:750px){header button span{display:none}header button{padding:0 .92em}header .glass{font-size:14px}}
+@media(max-width:585px){
+  header{display:grid;grid-template-columns:auto auto;gap:6px;justify-content:center}
+  #styles{grid-column:1/-1;justify-self:center}#styles button span{display:inline}
+  header .glass{font-size:13px;min-width:0}header button{min-height:36px;padding:0 .72em}
+  #styles button{padding:0 1.04em}.glass{padding:3px}footer .glass{font-size:13px}
+}
+@media(max-width:380px){:root{--pad:7px}header .glass{font-size:12px}header button{padding:0 .65em}header{gap:4px}}
+@media(max-width:339px){header button{padding:0 .51em}#styles button{padding:0 .91em}}
+@media(max-height:520px){:root{--pad:8px}header .glass{font-size:12px}header button{min-height:31px}footer .glass{font-size:12px}footer button,summary,label{min-height:31px}}
+@media(prefers-reduced-motion:reduce){button,summary,label,#shot{transition:none}}

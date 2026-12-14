@@ -1,0 +1,25 @@
+.portfolio-return {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  min-height: 50px;
+  padding: 4px clamp(14px, 3vw, 46px);
+  background: #142320;
+  color: #f4f3ea;
+  font: 500 .875rem/1.35 system-ui, sans-serif;
+}
+.portfolio-return a {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: 42px;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.portfolio-return a:focus-visible { outline: 2px solid #f4d682; outline-offset: 3px; }
+.portfolio-return span { color: #c7d6cf; text-align: end; }
+.rain-return { position: fixed; inset: 0 0 auto; background: #101e22ee; }
