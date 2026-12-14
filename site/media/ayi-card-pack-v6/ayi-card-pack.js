@@ -11,7 +11,6 @@ const file = key => embeddedFiles ? embeddedFiles[key] : new URL(key,base).href;
 const cards = cfg.cards;
 const STORE = demo ? 'ayi.card.demo.2' : 'ayi.card.collection.2';
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
-const RUN=STORE+'.packs.v2';
 const pick = a => a[Math.floor(Math.random()*a.length)];
 const clamp = (n,l=0,h=1) => Math.min(h,Math.max(l,n));
 const svg = s => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+s+'</svg>';
@@ -21,13 +20,12 @@ const book = svg('<path d="M12 5Q7 2 2 4v15q5-2 10 1 5-3 10-1V4Q17 2 12 5v15"/>'
 const closeIcon=svg('<path d="M5 5l14 14M19 5 5 19"/>');
 const soundIcon=on=>svg('<path d="M11 4L5 9H2v6h3l6 5z"/>'+(on?'<path d="M15 8q4 4 0 8M18 4q8 8 0 16"/>':'<path d="M16 9l6 6m0-6-6 6"/>'));
 const stars=arr=>arr.map(([x,y,w],i)=>'<span class="glimmer" style="--x:'+x+'%;--y:'+y+'%;--w:'+w+'%;--delay:-'+(i*.83)+'s"><svg viewBox="0 0 48 48"><path d="M24 0Q26 22 48 24Q26 26 24 48Q22 26 0 24Q22 22 24 0" fill="#e8ab34"/><path d="M24 6Q24 24 42 24Q24 24 24 42Q24 24 6 24Q24 24 24 6" fill="#fffce5"/></svg></span>').join('');
-const saved=()=>{try{return new Set(JSON.parse(localStorage.getItem(STORE)||'[]').filter(id=>cards.some(c=>c.id===id)))}catch{return new Set()}};
-const seen=saved();
-function collect(c){
- for(const id of saved())seen.add(id);
- seen.add(c.id);
- try{localStorage.setItem(STORE,JSON.stringify([...seen]))}catch{}
-}
+// Reopening Hobbies reuses this document's collection. A reload starts a fresh run.
+const seen = new Set();
+try {
+  localStorage.removeItem(STORE);
+  localStorage.removeItem(STORE + '.packs.v2');
+} catch { /* Storage may be disabled. The collection lives in memory. */ }
 const catalog=new Map(cards.map(c=>[c.id,c]));
 const secrets=cards.filter(c=>c.rank==='UR');
 function newRun(){
@@ -38,44 +36,21 @@ function newRun(){
  }
  return {order,completed:0,pending:null};
 }
-function loadRun(fallback){
- try{
-  const r=JSON.parse(localStorage.getItem(RUN));
-  if(!Number.isSafeInteger(r?.completed)||r.completed<0||r.order.length!==secrets.length||
-     !secrets.every(c=>r.order.includes(c.id)))return fallback;
-  const p=r.pending;
-  if(p&&(!Array.isArray(p.ids)||p.ids.length!==3||new Set(p.ids).size!==3||
-    !p.ids.every(id=>catalog.has(id))||!Array.isArray(p.up)||p.up.length>2||new Set(p.up).size!==p.up.length||!p.up.every(id=>p.ids.includes(id))))return fallback;
-  return r;
- }catch{return fallback}
-}
-let run=loadRun(newRun());
-let memoryOnly=false;
-function remember(){
- if(memoryOnly)return;
- try{localStorage.setItem(RUN,JSON.stringify(run))}catch{memoryOnly=true}
-}
+const run = newRun();
 // By pack 4 all URs have appeared. Pack 2 contains three unique regulars,
 // so at most two regulars can still be missing, even if pack 6 rolls a UR.
 // Keep every new card, UR and revealed card. Replace only duplicate regulars.
-function fillRegularGaps(hand,up=[]){
+function fillRegularGaps(hand){
   if(run.completed+1<cfg.completeByPack||seen.size===cards.length)return hand;
   const missing=cards.filter(c=>c.rank!=='UR'&&!seen.has(c.id)&&!hand.some(d=>d.id===c.id));
   if(!missing.length)return hand;
   return hand.map(c=>{
-    if(!missing.length||c.rank==='UR'||!seen.has(c.id)||up.includes(c.id))return c;
+    if(!missing.length||c.rank==='UR'||!seen.has(c.id))return c;
     return missing.shift();
   });
 }
 function deal(){
- if(!memoryOnly)run=loadRun(run);
- for(const id of saved())seen.add(id);
- if(run.pending){
-   const p=run.pending;
-   const hand=fillRegularGaps(p.ids.map(id=>catalog.get(id)),p.up);
-   if(hand.some((c,i)=>p.ids[i]!==c.id)){p.ids=hand.map(c=>c.id);remember()}
-   return hand;
- }
+ if(run.pending)return run.pending.ids.map(id=>catalog.get(id));
  // The first four packs use one shuffled, non-repeating set of photo cards.
  const i=run.completed, schedule=cfg.firstPacks;
  let secret=null;
@@ -95,21 +70,19 @@ function deal(){
  if(secret)out.splice(1,0,secret);
  const hand=fillRegularGaps(out);
  run.pending={ids:hand.map(c=>c.id),up:[]};
- remember();
  return hand;
 }
 function reveal(c){
  if(!run.pending||run.pending.up.includes(c.id)||!run.pending.ids.includes(c.id))return false;
  const wasComplete=seen.size===cards.length;
- collect(c);
+ seen.add(c.id);
  run.pending.up.push(c.id);
  if(run.pending.up.length===run.pending.ids.length){
   run.completed++;run.pending=null;
  }
- remember();
  return !wasComplete&&seen.size===cards.length;
 }
-let ctx=null, audible=false;
+let ctx=null, audible=true;
 function sound(notes){
  if(!audible)return;
  try{

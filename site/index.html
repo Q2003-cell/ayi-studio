@@ -109,6 +109,7 @@ body.night .hero h1 mark{color:var(--lime);background:none}
 .hint{position:fixed;z-index:10;right:max(22px,env(safe-area-inset-right,0px));bottom:calc(26px + env(safe-area-inset-bottom,0px));font-family:var(--f-hand-cn);font-size:16px;color:var(--ui-fg);opacity:.7;transition:opacity .4s}
 .hint.away{opacity:0}
 .chatfab{position:fixed;z-index:11;right:max(22px,env(safe-area-inset-right,0px));bottom:calc(64px + env(safe-area-inset-bottom,0px));border:0;border-radius:999px;background:var(--lime);color:var(--ink);font-weight:700;padding:12px 18px;display:flex;gap:8px;align-items:center;box-shadow:0 10px 26px rgba(28,35,66,.18);transition:transform .3s cubic-bezier(.3,1.6,.5,1)}
+.chatfab[hidden]{display:none}
 .chatfab:hover{transform:translateY(-2px) scale(1.04)}
 .chatfab i{width:8px;height:8px;border-radius:50%;background:#2BB673;box-shadow:0 0 0 4px rgba(43,182,115,.2)}
 
@@ -756,7 +757,7 @@ window.SITE = {
           {"name": "汕头", "lat": 23.35, "lng": 116.68, "labelOffset": [62, 27]}
         ]
       } },
-    { "id": "chat", "type": "chat", "label": "和我聊聊", "en": "chat", "nav": false, "object": false,
+    { "id": "chat", "type": "chat", "enabled": false, "label": "和我聊聊", "en": "chat", "nav": false, "object": false,
       "title": "小满的 AI 分身", "subtitle": "Ask me anything.",
       "data": {
         "endpoint": "",
@@ -795,7 +796,7 @@ const pick = a => a[Math.floor(Math.random() * a.length)];
 let toastT; function toast(m) { const t = $("#toast"); t.textContent = m; t.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("show"), 2600); }
 
 const TYPE_DEFAULT = { about: ["关于", "about"], journey: ["经历", "experience"], works: ["作品", "works"], products: ["产品", "projects"], articles: ["文章", "writing"], hobbies: ["爱好", "hobbies"], travel: ["足迹", "travels"], contact: ["联系", "say hi"], chat: ["和我聊聊", "chat"], custom: ["更多", "more"] };
-const MODS = (SITE.modules || []).filter(m => m && m.type && TYPE_DEFAULT[m.type]).map((m, i) => Object.assign({ id: m.type + (i ? "" : ""), label: TYPE_DEFAULT[m.type][0], en: TYPE_DEFAULT[m.type][1], data: {} }, m));
+const MODS = (SITE.modules || []).filter(m => m && m.enabled !== false && m.type && TYPE_DEFAULT[m.type]).map((m, i) => Object.assign({ id: m.type + (i ? "" : ""), label: TYPE_DEFAULT[m.type][0], en: TYPE_DEFAULT[m.type][1], data: {} }, m));
 MODS.forEach((m, i) => { if (MODS.findIndex(x => x.id === m.id) !== i) m.id = m.id + "-" + i; });
 const MOD = id => MODS.find(m => m.id === id);
 const firstOf = type => MODS.find(m => m.type === type);
@@ -1205,6 +1206,16 @@ const INIT = {
       const widget = WIDGETS[el.dataset.w];
       if (widget) widget(el, item, root);
     });
+    // Closing the panel only fades it out. Disconnect the toy to release WebGL and audio.
+    releasePanel = () => {
+      const toy = root.querySelector("ayi-squish");
+      if (toy) {
+        const tile = toy.parentElement;
+        tile.style.minHeight = tile.offsetHeight + "px";
+        toy.remove();
+      }
+      releasePanel = null;
+    };
   },
   travel(m, root) {
     const places = travelPlaces(m);
@@ -2589,6 +2600,7 @@ async function boot3D() {
 })();
 
 </script>
-<script defer src="./media/ayi-card-pack-v6/ayi-card-pack.js" data-ayi-pack="v6"></script>
+<script defer src="./media/ayi-card-pack-v6/ayi-card-pack.js?v=20261215" data-ayi-pack="v6"></script>
+<script defer src="./media/ayi-squish-four/mount.js" data-ayi-squeeze="four-2"></script>
 </body>
 </html>
