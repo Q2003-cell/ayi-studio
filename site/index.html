@@ -17,10 +17,10 @@
 })();
 </script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>My 3D Studio</title>
+<title>ayi studio</title>
 <meta name="description" content="">
 <meta name="theme-color" content="#1C2342">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231C2342'/%3E%3Ccircle cx='32' cy='32' r='12' fill='%23D6F04F'/%3E%3C/svg%3E">
+<link rel="icon" type="image/png" sizes="64x64" href="media/ayi-studio-icon.png">
 <!--
   ======================================================================
   3D 场景个人网站 · 单文件模板
@@ -803,7 +803,7 @@ const firstOf = type => MODS.find(m => m.type === type);
 /* theme */
 (() => { const t = SITE.theme || {}, r = document.documentElement.style;
   [["accent", "--accent"], ["ink", "--ink"], ["lime", "--lime"], ["sky", "--sky"], ["paper", "--paper"]].forEach(([k, v]) => { if (t[k]) r.setProperty(v, t[k]); });
-  document.title = SITE.scene === "winterStudio" ? "ayi 的冬日书房" : (SITE.name ? SITE.name + " · " : "") + (SITE.brand || "3D Studio");
+  document.title = SITE.scene === "winterStudio" ? "ayi studio" : (SITE.name ? SITE.name + " · " : "") + (SITE.brand || "3D Studio");
   const md = document.querySelector('meta[name="description"]'); if (md && SITE.hero && SITE.hero.sub) md.content = SITE.hero.sub;
 })();
 const COL = () => { const cs = getComputedStyle(document.documentElement); const g = k => cs.getPropertyValue(k).trim(); return { accent: g("--accent"), ink: g("--ink"), lime: g("--lime"), paper: g("--paper"), sky: g("--sky") }; };
