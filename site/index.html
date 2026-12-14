@@ -717,8 +717,8 @@ window.SITE = {
       "demo": false, "title": "下班以后", "subtitle": "Off the clock.", "lede": "工作之外，喜欢健身、玩游戏、听音乐和到处探索。每张卡片都能玩一下 ↓",
       "data": {
         "items": [
-          { "t": "钢琴", "en": "piano", "d": "累了就弹两段。点琴键，或者用电脑键盘 A–K 弹。", "c": "#1C2342", "dark": true, "wide": true, "i": "music", "widget": "piano" },
-          { "t": "AI 创作", "en": "make with AI", "d": "拆开卡包，收集我的灵感卡。", "c": "#EEF8C9", "i": "wand", "widget": "gacha" },
+          { "t": "AI 创作", "en": "make with AI", "wide": true, "widget": "card-pack" },
+          { "t": "钢琴", "en": "piano", "d": "累了就弹两段。点琴键，或者用电脑键盘 A–K 弹。", "c": "#1C2342", "dark": true, "i": "music", "widget": "piano" },
           { "t": "徒步", "en": "hiking", "d": "喜欢往山里走，一步一步把风景走出来。", "c": "#DDEFE4", "i": "mountain", "widget": "hike" },
           { "t": "旅行", "en": "travel", "d": "去过的地方，都盖了一个章。", "c": "#E2E9F6", "i": "pin", "widget": "stamps", "go": "travel" },
           { "t": "作品", "en": "works", "d": "用 3D 和动效，做一些想去的地方。", "c": "#F4EEE6", "i": "film", "widget": "typewriter", "go": "works" },
@@ -1075,7 +1075,11 @@ const RENDER = {
     return head(m) + `<div class="arts">${(d.items || []).map((a, i) => `<button type="button" class="art" data-art="${i}"><span class="no">${pad2(i + 1)}</span><div><div class="meta">${[a.date, a.readTime, (a.tags || []).join(" / ")].filter(Boolean).map(esc).join(" · ")}</div><h4>${esc(a.title)}</h4><p>${esc(a.summary || "")}</p></div><span class="go">阅读 →</span></button>`).join("")}</div>`;
   },
   hobbies(m) { const d = m.data || {};
-    return head(m) + `<div class="hb">${(d.items || []).map((h, i) => `<section class="${h.wide ? "wide" : ""}${h.dark ? " dark" : ""}" style="--hbg:${esc(h.c || "#fff")}" data-h="${i}"><div class="hbh"><span class="ic">${icon(h.i)}</span><h4>${esc(h.t)}<small>${esc(h.en || "")}</small></h4></div><p>${esc(h.d || "")}</p><div class="wg" data-w="${esc(h.widget || "none")}"></div>${h.go && MOD(h.go) ? `<button type="button" class="go" data-go="${esc(h.go)}">去看看 ${esc(MOD(h.go).label)} →</button>` : ""}</section>`).join("")}</div>`;
+    const cards = (d.items || []).map((h, i) => {
+      if (h.widget === "card-pack") return `<ayi-card-pack data-h="${i}"${h.wide ? " wide" : ""}></ayi-card-pack>`;
+      return `<section class="${h.wide ? "wide" : ""}${h.dark ? " dark" : ""}" style="--hbg:${esc(h.c || "#fff")}" data-h="${i}"><div class="hbh"><span class="ic">${icon(h.i)}</span><h4>${esc(h.t)}<small>${esc(h.en || "")}</small></h4></div><p>${esc(h.d || "")}</p><div class="wg" data-w="${esc(h.widget || "none")}"></div>${h.go && MOD(h.go) ? `<button type="button" class="go" data-go="${esc(h.go)}">去看看 ${esc(MOD(h.go).label)} →</button>` : ""}</section>`;
+    });
+    return head(m) + `<div class="hb">${cards.join("")}</div>`;
   },
   travel(m) {
     const places = travelPlaces(m);
@@ -1196,7 +1200,12 @@ const INIT = {
   },
   articles(m, root) { root.querySelectorAll(".art").forEach(b => b.addEventListener("click", () => openArticle(+b.dataset.art, m.id))); },
   hobbies(m, root) { const items = (m.data || {}).items || [];
-    root.querySelectorAll(".wg").forEach((el, i) => { const h = items[i], f = WIDGETS[el.dataset.w]; if (f) f(el, h, root); }); },
+    root.querySelectorAll(".wg").forEach(el => {
+      const item = items[el.closest("[data-h]").dataset.h];
+      const widget = WIDGETS[el.dataset.w];
+      if (widget) widget(el, item, root);
+    });
+  },
   travel(m, root) {
     const places = travelPlaces(m);
     if (!places.length) return;
@@ -2580,6 +2589,6 @@ async function boot3D() {
 })();
 
 </script>
-<script defer src="./media/ayi-card-pack-v2/widget.js" data-ayi-pack="v2"></script>
+<script defer src="./media/ayi-card-pack-v6/ayi-card-pack.js" data-ayi-pack="v6"></script>
 </body>
 </html>
