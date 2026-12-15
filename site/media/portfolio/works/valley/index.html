@@ -4,9 +4,351 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#392219">
+<link rel="icon" href="data:,">
 <title>溪谷风车 · WINDMILL VALLEY</title>
-<link rel="icon" type="image/png" href="../../../ayi-studio-icon.png">
-<link rel="stylesheet" href="style.css?v=20261215">
+<style>:root {
+  --u: min(1vw, 1.778vh);
+  --ink: #5a2b16;
+  --cream: #fff1c7;
+  --drop: drop-shadow(0 .32em .22em #35140540);
+  --ui: "PingFang SC", "Yuanti SC", "Microsoft YaHei", sans-serif;
+  color: var(--ink);
+  font: 800 calc(1.6 * var(--u))/1.25 var(--ui);
+  background: #2d1a15;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body,h1,h2,p { margin: 0; }
+html,body,#stage { width: 100%; height: 100%; overflow: hidden; overscroll-behavior: none; }
+#stage { position: fixed; inset: 0; outline: 0; touch-action: none; isolation: isolate; }
+#world,#screen,#hud,#fade,#landscape,.home,.chapters { position: absolute; inset: 0; overflow: hidden; }
+#world canvas { display: block; width: 100%; height: 100%; }
+#screen { pointer-events: none; }
+#screen > * { pointer-events: auto; }
+#stage:is([data-mode=home],[data-mode=chapters]) #world { visibility: hidden; }
+#screen,.performance,.home,#loading { display: grid; place-items: center; }
+#loading { color: var(--cream); font-size: max(18px,1em); text-align: center; }
+#fade { background: #171022; opacity: 0; pointer-events: none; }
+#stage:is([data-mode=paused],[data-mode=guide],[data-mode=confirm],[data-mode=win],[data-mode=fail]) #screen {
+  background: #100d21a3; backdrop-filter: blur(3px); pointer-events: auto;
+}
+#stage[data-mode=fail] #screen { backdrop-filter: grayscale(.65) blur(3px); }
+#screen > section { animation: appear .32s both; }
+img { display: block; pointer-events: none; }
+button { font: inherit; background: none; padding: 0; border: 0; cursor: pointer; color: inherit; touch-action: manipulation; }
+button:focus-visible { outline: .15em solid #fff7bc; outline-offset: .12em; }
+.wood,.icon,.badge { position: relative; transition: transform .17s ease, filter .17s ease; }
+.wood,.icon,.region,.hearts {
+  color: var(--cream); text-shadow: 0 .08em .02em #74350f, .04em .04em .1em #552203;
+  font-weight: 900; -webkit-text-stroke: .022em; letter-spacing: .055em; text-align: center;
+}
+.wood,.hearts { display: grid; place-items: center; isolation: isolate; }
+.wood { width: 10.3em; min-height: 2.31em; padding: .18em .85em .29em; white-space: nowrap; }
+/* Preserve the two end caps and both rivets, extending just the grain in between. */
+.wood::before,.hearts::before {
+  content: ''; position: absolute; inset: 0; z-index: -1;
+  border-width: 0 .95em; border-style: solid; border-image: var(--wood) 0 80 fill stretch;
+  filter: drop-shadow(0 .15em .08em #441a1066);
+}
+.wood.primary::before { filter: hue-rotate(49deg) saturate(.76) brightness(1.06) drop-shadow(0 .14em .07em #441a105c); }
+.icon { display: grid; place-items: center; width: max(39px,calc(var(--u)*5)); aspect-ratio: 1; filter: drop-shadow(0 .14em .1em #461f1470); }
+.icon img,.logo img,.banner img,.arch,.frame,.rim,.counter img { position: absolute; width: 100%; height: 100%; inset: 0; }
+.icon span { z-index: 1; font-size: 1.52em; line-height: 1; }
+.choices { display: grid; justify-items: center; gap: .38em; }
+@media (hover:hover) {
+  .wood:hover,.icon:hover { transform: translateY(-.11em) rotate(-1deg); filter: brightness(1.1) drop-shadow(0 .16em .13em #441a103d); }
+}
+.wood:active,.icon:active,.badge:active { transform: translateY(.1em) scale(.974); transition-duration: .07s; }
+/* Title stage. All plates come from the game, at their original aspect ratio. */
+#landscape { background: #71cbef; }
+#landscape img,.valley,.knight { position: absolute; }
+.valley { width: max(157vw,177.78vh); aspect-ratio: 16/9; left: 0; top: 0; }
+.valley .plate { width: 100%; }
+.valley .clouds { width: 104%; left: -4%; top: 5%; animation: drift 28s ease-in-out alternate infinite; }
+.valley .falls { left: 36.16%; top: 43.9%; width: 3.35%; animation: flow 1.36s linear infinite; }
+.valley .mill { left: 49.65%; top: 7.5%; width: 7%; animation: spin 11s linear infinite; }
+.valley .airship { width: 4.9%; left: 4.2%; top: 14.8%; animation: float 5s ease-in-out alternate infinite; }
+.canopy { top: 0; left: 0; width: 113%; }
+.ledge { left: -4%; width: max(45vw,65vh); top: 86%; transform: translateY(-39%); }
+.flowers { width: 108%; bottom: -3%; right: -4%; }
+.home .knight { width: min(39vw,69vh); left: 17.3%; top: 86%; transform: translate(-50%,-86%); filter: drop-shadow(0 .45em .23em #461d114d); }
+.logo { position: absolute; top: 14%; width: calc(71 * var(--u)); aspect-ratio: 1495/329; filter: drop-shadow(0 .15em .1em #46221054); }
+.logo strong,.logo small,.banner span,.playhouse h2 { position: absolute; left: 50%; transform: translate(-50%,-50%); white-space: nowrap; }
+.logo strong,.banner span,.playhouse h2 {
+  color: #612f15; font-weight: 900; letter-spacing: .075em; padding-left: .075em;
+  text-shadow: 0 .038em #ffedaf; -webkit-text-stroke: .008em;
+}
+.logo strong { top: 44%; font-size: calc(4.7 * var(--u)); letter-spacing: .105em; line-height: 1.05; }
+.logo strong span { display: inline-block; }
+.logo strong span:first-child { transform: translateY(.05em) rotate(-4deg); }
+.logo strong span:last-child { transform: translateY(.05em) rotate(4deg); }
+.logo strong span:nth-child(2) { transform: rotate(-1deg); }
+.logo strong span:nth-child(3) { transform: rotate(1deg); }
+.logo small { top: 68%; font: 900 calc(1.36 * var(--u))/1.1 Georgia,serif; letter-spacing: .105em; -webkit-text-stroke: .026em; }
+.home .choices { position: absolute; top: 54.4%; font-size: calc(2.45 * var(--u)); gap: .54em; }
+.home .wood { width: 10.4em; }
+/* The cutout stage is a single plate. Only the window image changes. */
+#stage[data-mode=chapters] #landscape { filter: blur(3px) brightness(.78); transform: scale(1.02); }
+.chapters { display: grid; place-items: center; }
+.playhouse { position: relative; width: calc(79 * var(--u)); aspect-ratio: 1021/502; margin-top: calc(-8 * var(--u)); filter: drop-shadow(0 .53em .4em #2a16146e); }
+.window { position: absolute; width: 65%; height: 49%; top: 32%; left: 17%; overflow: hidden; }
+.window img { width: 100%; height: 100%; object-fit: cover; animation: scenery .4s ease-out both; }
+.playhouse h2 { top: 12.2%; font-size: 2.18em; }
+.chapters .back,.chapters > .counter { position: absolute; top: 3%; z-index: 2; }
+.chapters .back { left: 2%; }
+.chapters > .counter { right: 2%; }
+.badges { position: absolute; top: 68%; width: 91%; left: 4.5%; display: flex; justify-content: space-evenly; }
+.badge { width: 20%; aspect-ratio: 290/240; filter: drop-shadow(0 .18em .1em #34160880); }
+.badge .token { position: absolute; height: 56%; width: 55%; object-fit: contain; top: 15%; left: 22.5%; filter: drop-shadow(0 .1em .03em #35140f70); }
+.badge .region { position: absolute; top: 79%; left: 50%; transform: translate(-50%,-50%); font-size: .98em; white-space: nowrap; }
+.stars img { width: 100%; }
+.badge .stars { position: absolute; top: -4%; width: 20%; left: 40%; }
+.badge.locked { filter: saturate(.34) brightness(.79); }
+.badge:hover,.badge[aria-pressed=true] { transform: translateY(-6%); }
+.badge[aria-pressed=true] { filter: drop-shadow(0 .2em .11em #5b260286) drop-shadow(0 0 .3em #fff5a9) brightness(1.07); }
+.badge.locked[aria-pressed=true] .token { filter: grayscale(.8); }
+.chapter-action { position: absolute; top: 103%; width: 100%; display: grid; justify-items: center; font-size: 1.19em; }
+.caption,#toast { padding: .53em 2.1em; background: var(--note) center/100% 100% no-repeat; }
+/* Screen-space instruments. */
+#hud { pointer-events: none; --pad: max(calc(var(--u)*1.8),12px); }
+#hud button { pointer-events: auto; }
+.resources,.controls,.touch,.touch>div,.score { display: flex; align-items: center; gap: .45em; }
+.resources,.controls { position: absolute; top: max(env(safe-area-inset-top),var(--pad)); height: max(38px,calc(5 * var(--u))); }
+.resources { left: max(env(safe-area-inset-left),var(--pad)); }
+.controls { right: max(env(safe-area-inset-right),var(--pad)); gap: .62em; }
+.counter,.hearts { position: relative; height: 2.61em; width: 7.92em; flex: none; }
+.counter { display: inline-block; filter: drop-shadow(0 .12em .07em #50221167); }
+.counter b { position: absolute; left: 38%; right: 13%; top: 52%; transform: translateY(-50%); text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; font-weight: 950; }
+.hearts { grid-template-columns: repeat(3,1fr); padding: 0 .78em; width: 7.56em; }
+.hearts::before { border-width: 0 1.08em; }
+.hearts img { width: 94%; }
+.hearts .spent { filter: grayscale(.84) sepia(.42) brightness(.65); opacity: .8; }
+.sound[aria-pressed=false] span { opacity: .68; text-decoration: line-through; }
+#hint,#toast,#tutorial,.touch { position: absolute; }
+#hint { bottom: 5%; left: 50%; translate: -50% 0; font-size: max(15px,1.02em); animation: appear .2s both; }
+#toast { left: 50%; top: 13%; transform: translateX(-50%); padding: .9em 2em .6em; font-size: max(13px,.88em); white-space: nowrap; animation: appear .25s; }
+#tutorial { top: 17%; right: 3.5%; width: max(190px,calc(30 * var(--u))); font-size: max(12px,calc(1.42 * var(--u))); }
+.note { aspect-ratio: 769/248; display: flex; align-items: center; flex-direction: column; justify-content: center; gap: .25em; padding-top: 4%; background: var(--note) center/contain no-repeat; filter: var(--drop); transform-origin: 50% 0; animation: unfold .37s ease-out; }
+.note strong { height: 1.52em; display: flex; align-items: center; font-size: 1.27em; }
+.note img { height: 100%; object-fit: contain; width: 1.78em; }
+.touch { display: none; justify-content: space-between; left: var(--pad); right: var(--pad); bottom: max(10px,env(safe-area-inset-bottom)); }
+.touch button { touch-action: none; }
+@media (pointer:coarse) {
+  .touch { display: flex; }
+  .touch button { width: max(46px,calc(6.8 * var(--u))); }
+  #hint { bottom: max(64px,calc(9 * var(--u))); }
+}
+/* The posts, rails and caps are crops of the wooden proscenium. */
+.theatre { width: calc(61 * var(--u)); aspect-ratio: 1.57; position: relative; margin-top: 2%; filter: drop-shadow(0 .54em .48em #180c116e); }
+.backdrop,.post,.rail,.cap,.drapes,.performance,.curtain { position: absolute; }
+.backdrop { inset: 3% 5% 2%; border: 1.15em solid transparent; background: var(--fibre) center / min(690px, 75vw) auto repeat; background-clip: border-box; border-image: var(--paper) 23 26 stretch; }
+.left { left: 0; }
+.right { right: 0; }
+.post { width: 6%; height: 87%; top: 8%; background: var(--post) center/100% auto repeat-y; }
+.post.left { left: 2%; }
+.post.right { right: 2%; transform: scaleX(-1); }
+.rail { width: 100%; height: 9%; border-width: 0 3.6em; border-style: solid; border-image: var(--rail) 0 118 fill stretch; }
+.rail.top { top: 2.7%; }
+.rail.bottom { bottom: 0; }
+.cap { top: 0; width: 11%; }
+.cap.right { transform: scaleX(-1); }
+.drapes { inset: 6% 6.5% 7%; overflow: hidden; }
+.curtain { height: 100%; width: 27%; --closed: 90%; animation: open .64s cubic-bezier(.22,.66,.2,1) both; }
+.curtain.right { --closed: -90%; }
+.theatre .banner { position: absolute; top: -8%; width: 70%; left: 15%; aspect-ratio: 813/155; font-size: 1.95em; filter: drop-shadow(0 .07em .045em #642d164b); }
+.banner span { top: 46%; }
+.performance { inset: 16% 8% 10%; }
+.performance .choices { font-size: 1.45em; }
+.performance .primary { font-size: 1.05em; }
+.guide,.confirm,.result { width: 60%; display: grid; justify-items: center; gap: .6em; }
+.guide>div { width: 93%; font-size: .97em; display: flex; justify-content: space-between; }
+.guide button { margin-top: .25em; }
+.confirm { font-size: 1.13em; gap: .8em; }
+.confirm p { margin-bottom: .35em; white-space: nowrap; }
+.theatre:is(.victory,.defeat) { width: calc(84 * var(--u)); aspect-ratio: 1.94; }
+.theatre :is(.victory,.defeat).banner { width: 58%; left: 21%; top: -12%; aspect-ratio: 3.22; }
+.victory .banner span { top: 64%; color: #862a12; }
+.defeat .banner span { top: 68%; font-size: .89em; }
+.theatre:is(.defeat,.victory) .backdrop {
+  border: none; background: radial-gradient(ellipse at 42% 81%, #ffd57b, #a45432 48%, #532329 90%), var(--fibre) center / 63% auto;
+  background-blend-mode: multiply;
+}
+.theatre.defeat .backdrop { background-image: radial-gradient(ellipse at 40% 90%,#b67e63,#5d3640 58%,#321d2a),var(--fibre); filter: saturate(.7); }
+.theatre:is(.defeat,.victory) .backdrop::after {
+  content: ''; position: absolute; inset: 85% 0 0; background: var(--boards) center/100% auto;
+}
+.theatre.defeat .drapes { filter: saturate(.68) brightness(.92); }
+.goal-prop { position: absolute; left: 12%; bottom: 11%; height: 44%; transform: rotate(-7deg); }
+.footlights { position: absolute; bottom: 0; width: 100%; left: 0; z-index: 2; pointer-events: none; }
+.defeat .curtain { width: 32%; animation: close .7s both; }
+.result { position: absolute; left: 38%; top: 12%; width: 51%; height: 84%; align-content: center; gap: .55em; }
+.result p { color: var(--cream); font-size: 1.2em; margin-bottom: .62em; text-shadow: 0 .12em .08em #46181d; }
+.result .wood { font-size: 1.22em; }
+.victory .choices { display: flex; flex-direction: row-reverse; gap: .55em; }
+.victory .wood { width: 8em; font-size: 1.1em; }
+.victory .score { font-size: 1.09em; margin-bottom: .4em; }
+.sparkles { position: absolute; inset: 0; pointer-events: none; }
+.sparkles .stars { position: absolute; width: 5.6%; filter: drop-shadow(0 0 .44em #ffcc51a1); animation: award .55s .3s both; }
+.sparkles .stars:first-child { left: 18%; top: 18%; rotate: -14deg; }
+.sparkles .stars:nth-child(2) { left: 34%; top: 25%; width: 3%; animation-delay: .47s; }
+.sparkles .stars:nth-child(3) { right: 13%; top: 14%; width: 4.4%; rotate: 15deg; animation-delay: .62s; }
+.sparkles .stars:last-child { right: 10%; top: 72%; width: 3.7%; rotate: -10deg; animation-delay: .76s; }
+.performance .knight { left: 2%; width: 45%; bottom: -17%; filter: drop-shadow(0 .3em .18em #37150d4d); }
+/* The name tab and continuation arrows are both native details in this cutout. */
+.dialogue { pointer-events: auto; position: absolute; bottom: 3%; left: 24%; width: 68%; height: calc(15.8 * var(--u)); min-height: 112px; text-align: left; filter: var(--drop); animation: appear .3s; }
+.dialogue::before { content: ''; position: absolute; inset: 0; border-style: solid; border-width: 3.05em 5.8em 2.9em 14.8em; border-image: var(--dialogue) 99 163 96 363 fill stretch; }
+.dialogue b { position: absolute; left: 4.3em; top: 13%; transform: translateY(-50%) rotate(-2deg); text-align: center; width: 6.5em; }
+#line { position: absolute; inset: 33% 11% 20% 9%; line-height: 1.55; font-size: 1.14em; }
+.portrait { height: 114%; aspect-ratio: 313/375; position: absolute; right: 97%; bottom: 0; }
+.merchant { object-fit: contain; position: absolute; left: 11%; top: 14.8%; width: 78%; height: 69%; }
+@keyframes appear { from { opacity: 0; } to { opacity: 1; } }
+@keyframes scenery { from { opacity: .5; transform: translateY(-4%); } }
+@keyframes award { from { opacity: 0; transform: translateY(18%) rotate(-14deg) scale(.88); } 70% { transform: rotate(3deg) scale(1.06); } }
+@keyframes unfold { from { opacity: 0; transform: scaleY(.78) rotate(-2deg); } }
+@keyframes open { from { transform: translateX(var(--closed)) scaleX(1.85); } to { transform: none; } }
+@keyframes close { from { transform: scaleX(.8); } }
+@keyframes drift { to { transform: translateX(4%); } }
+@keyframes float { to { transform: translate(9%,-9%) rotate(3deg); } }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes flow { from { opacity: 0; } 50% { opacity: .65; } to { opacity: 0; transform: translateY(25%); } }
+@media (max-width: 950px), (max-height: 560px) {
+  #hud { font-size: max(12px,calc(1.6 * var(--u))); }
+  .dialogue { font-size: max(13px,calc(1.65 * var(--u))); }
+  .dialogue::before { border-width: 2.65em 4.8em 2.4em 11em; }
+  .dialogue b { left: 2.3em; }
+}
+@media (max-aspect-ratio: 1/1) {
+  :root { font-size: 2.12vw; }
+  .logo { width: 98vw; top: 16%; }
+  .logo strong { font-size: 6.55vw; }
+  .logo small { font-size: 1.92vw; }
+  .valley { left: calc(52% - 89vh); }
+  .home .choices { top: 37%; font-size: 4.6vw; }
+  .home .knight { left: 29%; width: 68vw; top: 86%; }
+  .ledge { width: 93vw; left: -9%; }
+  .flowers { width: 155%; bottom: 0; }
+  .canopy { width: 160%; }
+  .playhouse,.theatre,.theatre:is(.victory,.defeat) { width: 97vw; }
+  .theatre.menu { aspect-ratio: 1.29; }
+  .theatre:is(.victory,.defeat) { aspect-ratio: 1.44; }
+  .victory .choices { display: grid; }
+  .victory .score { font-size: .98em; }
+  .result .wood { font-size: 1.45em; }
+  .theatre .result { top: 4%; }
+  .performance .knight { bottom: -10%; }
+  .theatre .goal-prop { height: 30%; }
+  .sparkles .stars:last-child { right: 7%; }
+  .theatre.menu .choices { font-size: 1.83em; }
+  .theatre .guide,.confirm { font-size: 1.31em; width: 72%; }
+  .chapter-action { font-size: 1.55em; top: 113%; }
+  .chapters .back,.chapters>.counter { top: 6%; font-size: 3.4vw; }
+  #hud { font-size: min(3.05vw,15px); --pad: 2vw; }
+  .resources,.controls { gap: .17em; }
+  .controls .icon { width: 9.8vw; }
+  .counter,.hearts { width: 7.3em; }
+  .dialogue { width: 87%; left: 11%; height: 35vw; font-size: 3.5vw; }
+  .portrait { height: 92%; right: 80%; bottom: 75%; }
+  .dialogue b { left: 3.6em; }
+  #line { inset: 30% 8% 15%; font-size: 1em; }
+  .dialogue::before { border-width: 2.8em 4em 2.5em 13em; }
+  #tutorial { right: 2%; top: 10%; }
+  #toast { top: 21%; }
+}
+@media (prefers-reduced-motion:reduce) {
+  *,*::before,*::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition: none !important; }
+}
+
+/* Independent paper-theatre layers used while the game's real image assets decode. */
+#opening-scene { color: #ffeac0; font-family: var(--ui); isolation: isolate; }
+.opening-backdrop { z-index: 0; }
+.opening-proscenium { z-index: 4; pointer-events: none; }
+.opening-curtain { z-index: 3; top: min(8vw,13vh); height: auto; width: min(60vh,48vw); transform-origin: 50% 12%; animation: curtain-breathe 6.8s ease-in-out infinite; will-change: transform; }
+.opening-left { left: -1.2%; }
+.opening-right { right: -1.2%; animation-delay: -2.4s; }
+.opening-pendant { z-index: 4; top: 20.5%; width: auto; height: 13%; transform-origin: 50% 5%; animation: pendant-sway 5.4s ease-in-out infinite; }
+.pendant-one { left: 16.5%; height: 12%; }
+.pendant-two { left: 21.2%; top: 26.7%; height: 16%; animation-delay: -2.3s; }
+.pendant-three { right: 21.2%; top: 26.7%; height: 16%; animation-delay: -1.1s; }
+.pendant-four { right: 16.5%; animation-delay: -3.3s; }
+.opening-spark { z-index: 4; width: clamp(14px,2.1vw,34px); opacity: 0; }
+.opening-spark img { width: 100%; height: auto; }
+.spark-one { left: 35.8%; top: 31.7%; animation-delay: -2s; }
+.spark-two { right: 34.6%; top: 35%; animation-delay: -5.2s; }
+.spark-three { left: 48.2%; top: 47%; width: clamp(10px,1.3vw,22px); animation-delay: -3.4s; }
+.opening-content { z-index: 5; top: 50%; left: 50%; width: min(56vw,98vh); display: flex; align-items: center; flex-direction: column; transform: translate(-50%,-50%); }
+.opening-flourish { order: -1; width: 36%; height: auto; margin-bottom: -3%; }
+.opening-title { display: flex; align-items: center; justify-content: center; width: 100%; }
+.opening-title>img { display: block; width: 43%; height: auto; }
+.opening-ornament { order: 1; width: 41%; height: auto; margin: 1% 0 2%; }
+.opening-dots { display: flex; align-items: center; gap: .05em; margin-left: -.25%; }
+.opening-dots img { width: min(1vw,1.8vh); height: auto; opacity: .12; animation: dot-appear 1.35s steps(1,end) infinite; }
+.opening-dots img:nth-child(2) { animation-delay: .45s; }
+.opening-dots img:nth-child(3) { animation-delay: .9s; }
+.opening-progress { order: 2; position: relative; width: 100%; aspect-ratio: 1660/264; filter: drop-shadow(0 0 1.15em #ffc24c6b); }
+.opening-track { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.opening-fill { transition: clip-path 90ms linear; position: absolute; left: 50%; top: 57%; width: 88%; aspect-ratio: 1490/102; overflow: hidden; transform: translate(-50%,-50%); clip-path: inset(0 100% 0 0 round 999px); }
+.opening-fill img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.opening-glint { position: absolute; left: 8%; top: 22%; width: 5.2%; height: auto; opacity: 0; animation: glint-travel 3.8s ease-in-out infinite; }
+.opening-error { z-index: 7; left: 50%; top: 50%; padding: .65em 1em; border: 1px solid #e6b87488; border-radius: 16px; background: #32170ee8; color: #ffebcc; font-size: clamp(14px,1.15vw,20px); transform: translate(-50%,-50%); box-shadow: 0 .6em 1.8em #16080385; }
+.opening-error[hidden] { display: none; }
+#opening-scene.opening { background: transparent; }
+.opening-content { transition: opacity .28s ease; }
+#opening-scene.opening .opening-content { opacity: 0; }
+#opening-scene.opening .opening-curtain,#opening-scene.opening .opening-proscenium,#opening-scene.opening .opening-pendant,#opening-scene.opening .opening-spark { animation-play-state: paused; opacity: 1; }
+@keyframes curtain-breathe { 0%,100% { transform: scaleX(1) rotate(0); } 50% { transform: scaleX(1.012) rotate(.18deg); } }
+@keyframes pendant-sway { 0%,100% { transform: rotate(-2deg); } 50% { transform: rotate(2deg); } }
+@keyframes dot-appear { 0%,28% { opacity: .14; } 36%,100% { opacity: 1; } }
+@keyframes glint-travel { 0%,19% { left: 8%; opacity: 0; } 25% { opacity: .72; } 67% { opacity: .26; } 78%,100% { left: 88%; opacity: 0; } }
+@media (max-aspect-ratio: 1/1) {
+  .opening-curtain { width: 58vw; }
+  #opening-scene .opening-left { left: -16%; }
+  #opening-scene .opening-right { right: -16%; }
+  .opening-content { width: 76vw; }
+  .opening-ornament { width: 58%; }
+  .opening-title>img { width: 56%; }
+  .opening-dots img { width: 2.5vw; }
+  .opening-pendant { top: 11vw; height: 12vw; }
+  .pendant-two,.pendant-three { top: 12vw; height: 17vw; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #opening-scene *,#opening-scene *::before { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition: none !important; }
+}
+</style>
+<style>
+html,body,#stage{width:100%;height:100%;margin:0;overflow:hidden}#stage{position:fixed;inset:0;background:#23100b}
+#opening-scene{position:absolute;inset:0;z-index:20;overflow:hidden;background:#23100b;color:#ffebbe}
+.opening-backdrop{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.opening-proscenium,.opening-curtain,.opening-pendant,.opening-spark,.opening-content,.opening-error{position:absolute}
+.opening-proscenium{left:50%;top:0;width:100%;height:auto;transform:translateX(-50%)}
+.opening-left{left:0}.opening-right{right:0}
+</style>
+<!--
+The MIT License
+
+Copyright © 2010-2023 three.js authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+-->
 </head>
 <body>
 <main id="stage" tabindex="-1" aria-label="溪谷风车">
@@ -14,16 +356,2622 @@
   <div id="fade" aria-hidden="true"></div>
   <div id="landscape" hidden aria-hidden="true"></div>
   <div id="hud" hidden></div>
-  <div id="screen"><p id="loading" role="status">正在准备舞台…</p></div>
+  <div id="screen"></div>
+  <section id="opening-scene" role="status" aria-label="正在准备舞台" aria-busy="true">
+    <img class="opening-backdrop" data-loading-asset="opening/stage.webp" alt="">
+    <img class="opening-proscenium" data-loading-asset="opening/proscenium.png" alt="">
+    <img class="opening-curtain opening-left" data-loading-asset="opening/left.png" alt="">
+    <img class="opening-curtain opening-right" data-loading-asset="opening/right.png" alt="">
+    <img class="opening-pendant pendant-one" data-loading-asset="opening/pendant.png" alt="">
+    <img class="opening-pendant pendant-two" data-loading-asset="opening/pendant.png" alt="">
+    <img class="opening-pendant pendant-three" data-loading-asset="opening/pendant.png" alt="">
+    <img class="opening-pendant pendant-four" data-loading-asset="opening/pendant.png" alt="">
+    <span class="opening-spark spark-one"><img data-loading-asset="opening/spark.png" alt=""></span>
+    <span class="opening-spark spark-two"><img data-loading-asset="opening/spark.png" alt=""></span>
+    <span class="opening-spark spark-three"><img data-loading-asset="opening/spark.png" alt=""></span>
+    <div class="opening-content" aria-hidden="true">
+      <img class="opening-ornament" data-loading-asset="opening/scroll.png" alt="">
+      <span class="opening-title"><img data-loading-asset="opening/title.png" alt="正在准备舞台">
+        <span class="opening-dots"><img data-loading-asset="opening/dot-1.png" alt=""><img data-loading-asset="opening/dot-2.png" alt=""><img data-loading-asset="opening/dot-3.png" alt=""></span>
+      </span>
+      <img class="opening-flourish" data-loading-asset="opening/flourish.png" alt="">
+      <div class="opening-progress" role="progressbar" aria-label="舞台资源加载进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <img class="opening-track" data-loading-asset="opening/track.png" alt="">
+        <span class="opening-fill"><img data-loading-asset="opening/gold.png" alt=""></span>
+        <img class="opening-glint" data-loading-asset="opening/spark.png" alt="">
+      </div>
+    </div>
+    <div class="opening-error" hidden role="alert">舞台没有加载完成</div>
+  </section>
 </main>
-<script src="vendor/three.min.js"></script>
-<script src="src/rig.js?v=20261215"></script>
-<script src="src/map-art.js"></script>
-<script src="src/route.js"></script>
-<script src="src/world.js?v=20261215"></script>
-<script src="src/game.js?v=20261215"></script>
-<script src="src/checkpoints.js"></script>
-<script src="src/theatre.js"></script>
-<script src="src/ui.js?v=20261215"></script>
+<script>
+window.VALLEY_CATALOG={"groups":{"opening":["opening/dot-1.png","opening/dot-2.png","opening/dot-3.png","opening/flourish.png","opening/gold.png","opening/left.png","opening/pendant.png","opening/proscenium.png","opening/right.png","opening/scroll.png","opening/spark.png","opening/stage.webp","opening/title.png","opening/track.png"],"menu":["c-sky.webp","clouds.webp","c-ridge.png","c-valley.png","c-falls.png","a-mill-0.png","c-balloon-air.png","canopy-v2.webp","c-flowers.png","ui-logo.png","ui-wood.png","ui-ledge.png"],"idle":["thigh.webp","shin.webp","walk-body.webp","walk-hand.webp","walk-sword.webp","walk-cape.webp","walk-near.webp","walk-far.webp"],"chapters":["ui-back.png","ui-crystal.png","ui-badge.png","ui-house.png","ui-island.png","ui-flag.png","ui-star.png","ui-dim-star.png","ui-theatre.png","ui-note.png","a-crystal-1.png","ui-village.webp"],"previews":["ui-cavern.webp","ui-islands.webp","ui-summit.webp"],"actions":["walk-frames.webp","run-frames.webp","jump-frames.webp","attack-frames.webp"],"hud":["ui-crystal.png","ui-coin.png","ui-heart.png","ui-pause.png","ui-square.png","ui-note.png"],"forest":["a-sky.webp","a-lift.png","a-sling.png","a-cord.png","a-cart.png","a-patrol.png","a-crystal-0.png","a-crystal-1.png","a-crystal-2.png","a-balloon.png","a-mill-0.png","a-mill-1.png","a-vine-0.png","a-vine-1.png","a-vine-2.png","a-vine-3.png","a-track.png","a-flowers.png","a-land.png","a-ridge.png","a-valley.png","a-falls.png","a-canopy.png","a-light.png","a-water.png","start-land.png","pond-v2.webp","gem.png","crate.png","merchant.png","canopy-v2.webp"],"cave":["b-rock.webp","sun-gate-v2.webp","b-box.png","b-base.png","b-button.png","b-mushroom.png","b-crystal-0.png","b-crystal-1.png","b-crystal-2.png","b-blue.png","b-portal.png","b-arch.png","b-foreground.png","b-land.png","b-light.png"],"summit":["c-sky.webp","c-vine-0.png","c-vine-1.png","c-vine-2.png","c-vine-3.png","c-pole.png","c-flag.png","c-balloon.png","c-spring.png","c-raft.png","c-crystal-0.png","c-crystal-1.png","c-crystal-2.png","c-crystal-3.png","c-crystal-4.png","c-crystal-5.png","c-flowers.png","c-land.png","c-balloon-air.png","c-ridge.png","c-valley.png","c-falls.png","c-light.png","c-pool.png","a-canopy.png"],"dialogue":["ui-dialogue.png","ui-portrait.png","merchant.png"],"pause":["ui-cap.png","ui-left.png","ui-right.png","ui-rail.png","ui-post.png","ui-paper.png","ui-fibre.png","ui-banner.png"],"result":["ui-defeat.png","ui-victory.png","ui-boards.png","ui-star.png","ui-flag.png","c-flowers.png"]},"items":{"opening/dot-1.png":{"file":"opening-dot-1.5b7272cf71efca06.webp","bytes":2970,"size":[36,67]},"opening/dot-2.png":{"file":"opening-dot-2.f712555a366fda99.webp","bytes":2808,"size":[36,67]},"opening/dot-3.png":{"file":"opening-dot-3.ce51fbbf2c3e4fad.webp","bytes":2920,"size":[42,67]},"opening/flourish.png":{"file":"opening-flourish.2364994495ddc6f7.webp","bytes":6742,"size":[240,105]},"opening/gold.png":{"file":"opening-gold.cdb27b212e3ade7b.webp","bytes":160716,"size":[1490,102]},"opening/left.png":{"file":"opening-left.17ec57e1de9c5c3a.webp","bytes":305866,"size":[615,864]},"opening/pendant.png":{"file":"opening-pendant.8baa1a1ce851a8a7.webp","bytes":11712,"size":[94,214]},"opening/proscenium.png":{"file":"opening-proscenium.547e6d4611a68ba1.webp","bytes":112016,"size":[1680,302]},"opening/right.png":{"file":"opening-right.c57d956727da75bb.webp","bytes":357492,"size":[568,873]},"opening/scroll.png":{"file":"opening-scroll.251a07b18e97887d.webp","bytes":49130,"size":[600,76]},"opening/spark.png":{"file":"opening-spark.134c18d5d709f872.webp","bytes":2464,"size":[52,60]},"opening/stage.webp":{"file":"opening-stage.b3d575f22c55863e.webp","bytes":57644,"size":[1672,941]},"opening/title.png":{"file":"opening-title.d9292bf0b5baaab0.webp","bytes":105242,"size":[674,137]},"opening/track.png":{"file":"opening-track.99db4e7a3c142ba9.webp","bytes":263370,"size":[1660,264]},"c-sky.webp":{"file":"c-sky.187db21cfdbc06b3.webp","bytes":246930,"size":[1344,756]},"clouds.webp":{"file":"clouds.1f92a7e4934eb3a3.webp","bytes":20542,"size":[2048,230]},"c-ridge.png":{"file":"c-ridge.6a2300e04ea4ebcc.webp","bytes":267286,"size":[1344,756]},"c-valley.png":{"file":"c-valley.bef3fd8c9f47a991.webp","bytes":150902,"size":[1344,756]},"c-falls.png":{"file":"c-falls.17eaff400d1c852b.webp","bytes":3170,"size":[45,42]},"a-mill-0.png":{"file":"a-mill-0.c52e8d6e010a699e.webp","bytes":5492,"size":[77,68]},"c-balloon-air.png":{"file":"c-balloon-air.3ad17c1daa8cdd5a.webp","bytes":7966,"size":[75,91]},"canopy-v2.webp":{"file":"canopy-v2.076ee693649764c0.webp","bytes":24170,"size":[2048,185]},"c-flowers.png":{"file":"c-flowers.13db3905fa825d19.webp","bytes":56314,"size":[1344,141]},"ui-logo.png":{"file":"ui-logo.f2b4d8a7ef9fd8b3.webp","bytes":428394,"size":[1495,329]},"ui-wood.png":{"file":"ui-wood.9ff65026b01c9d81.webp","bytes":156480,"size":[797,178]},"ui-ledge.png":{"file":"ui-ledge.1227ae1aeb06fbe4.webp","bytes":48740,"size":[358,188]},"thigh.webp":{"file":"thigh.3ab65fc47987f1b3.webp","bytes":24614,"size":[237,296]},"shin.webp":{"file":"shin.965fbebca410410e.webp","bytes":19370,"size":[177,328]},"walk-body.webp":{"file":"walk-body.e380d8c52e178ef3.webp","bytes":66626,"size":[271,315]},"walk-hand.webp":{"file":"walk-hand.8665f1d6d2dd239b.webp","bytes":7170,"size":[76,102]},"walk-sword.webp":{"file":"walk-sword.e54d47bfce44ef18.webp","bytes":12366,"size":[129,129]},"walk-cape.webp":{"file":"walk-cape.6a564a0004a43977.webp","bytes":7138,"size":[94,106]},"walk-near.webp":{"file":"walk-near.3588609509391df8.webp","bytes":5774,"size":[65,66]},"walk-far.webp":{"file":"walk-far.886a2cd2afab5861.webp","bytes":6022,"size":[77,64]},"ui-back.png":{"file":"ui-back.6fc54f48ca02f012.webp","bytes":38024,"size":[177,186]},"ui-crystal.png":{"file":"ui-crystal.0e93e9159d631108.webp","bytes":69718,"size":[414,140]},"ui-badge.png":{"file":"ui-badge.2e918694f16ad5f2.webp","bytes":67352,"size":[290,240]},"ui-house.png":{"file":"ui-house.c486c3fc9b9d0718.webp","bytes":215972,"size":[411,409]},"ui-island.png":{"file":"ui-island.602e39c691990137.webp","bytes":20680,"size":[165,126]},"ui-flag.png":{"file":"ui-flag.7aa1d6069c8dc417.webp","bytes":8870,"size":[106,107]},"ui-star.png":{"file":"ui-star.0578590b0bf4a982.webp","bytes":21194,"size":[154,135]},"ui-dim-star.png":{"file":"ui-dim-star.3e37ba3db5bde587.webp","bytes":19448,"size":[152,135]},"ui-theatre.png":{"file":"ui-theatre.fea2b6bc9c47bf0d.webp","bytes":418872,"size":[1021,502]},"ui-note.png":{"file":"ui-note.38977066eb65efc6.webp","bytes":201404,"size":[769,248]},"a-crystal-1.png":{"file":"a-crystal-1.fc16e26ff58f5edc.webp","bytes":4360,"size":[49,67]},"ui-village.webp":{"file":"ui-village.cde7702ea3cd695b.webp","bytes":139356,"size":[1024,387]},"ui-cavern.webp":{"file":"ui-cavern.4081cb6998d2b996.webp","bytes":108088,"size":[1024,388]},"ui-islands.webp":{"file":"ui-islands.96cb8fb1ac3d0e26.webp","bytes":134432,"size":[1024,387]},"ui-summit.webp":{"file":"ui-summit.cd96be9e6192a675.webp","bytes":54032,"size":[816,309]},"walk-frames.webp":{"file":"walk-frames.3a3b0dc4e72e597d.webp","bytes":407226,"size":[2240,1024]},"run-frames.webp":{"file":"run-frames.90a5ddfcb67b4cdf.webp","bytes":203280,"size":[2240,768]},"jump-frames.webp":{"file":"jump-frames.050d88716b55c67d.webp","bytes":1342508,"size":[2240,3072]},"attack-frames.webp":{"file":"attack-frames.3b570064b6c7915a.webp","bytes":843666,"size":[2240,2304]},"ui-coin.png":{"file":"ui-coin.5521f68b172d826c.webp","bytes":71282,"size":[428,140]},"ui-heart.png":{"file":"ui-heart.dfbc6a1b246f3de1.webp","bytes":14736,"size":[134,118]},"ui-pause.png":{"file":"ui-pause.e8bc6d975904461b.webp","bytes":38062,"size":[177,188]},"ui-square.png":{"file":"ui-square.bf6495b7d7b37fd3.webp","bytes":52606,"size":[221,222]},"a-sky.webp":{"file":"a-sky.a348b291b24ee66c.webp","bytes":295674,"size":[2048,683]},"a-lift.png":{"file":"a-lift.cdbd67f050f7e681.webp","bytes":17484,"size":[219,61]},"a-sling.png":{"file":"a-sling.e55984845bf28cab.webp","bytes":9386,"size":[196,107]},"a-cord.png":{"file":"a-cord.ad525b58554fcf78.webp","bytes":3260,"size":[16,102]},"a-cart.png":{"file":"a-cart.0224ee8f4c3bd564.webp","bytes":22436,"size":[218,89]},"a-patrol.png":{"file":"a-patrol.d6524d1c91a2d5f6.webp","bytes":11412,"size":[95,88]},"a-crystal-0.png":{"file":"a-crystal-0.3fb081dbece1ea15.webp","bytes":4434,"size":[49,67]},"a-crystal-2.png":{"file":"a-crystal-2.17b21985d7bc42cb.webp","bytes":4350,"size":[49,67]},"a-balloon.png":{"file":"a-balloon.6f9821640df15efd.webp","bytes":10200,"size":[96,112]},"a-mill-1.png":{"file":"a-mill-1.66d686ae9c0399db.webp","bytes":6092,"size":[64,75]},"a-vine-0.png":{"file":"a-vine-0.ed264a5f120a2242.webp","bytes":16248,"size":[68,204]},"a-vine-1.png":{"file":"a-vine-1.a8978e8be127861a.webp","bytes":3558,"size":[20,164]},"a-vine-2.png":{"file":"a-vine-2.0a9f46851e373252.webp","bytes":25338,"size":[77,331]},"a-vine-3.png":{"file":"a-vine-3.ef4c5580fa79efa1.webp","bytes":18112,"size":[65,253]},"a-track.png":{"file":"a-track.49b545d9beeb84f0.webp","bytes":26884,"size":[731,59]},"a-flowers.png":{"file":"a-flowers.4fa4586a4a188b72.webp","bytes":18012,"size":[933,163]},"a-land.png":{"file":"a-land.d5260e1e35ae0d52.webp","bytes":202948,"size":[1672,791],"offset":[0,150]},"a-ridge.png":{"file":"a-ridge.02c5efcc4350d546.webp","bytes":249652,"size":[2048,683]},"a-valley.png":{"file":"a-valley.806419334a150a86.webp","bytes":232426,"size":[2048,483],"offset":[0,200]},"a-falls.png":{"file":"a-falls.ca9d5fd9a2c993cd.webp","bytes":2418,"size":[39,37]},"a-canopy.png":{"file":"a-canopy.888b3d29212f1051.webp","bytes":56698,"size":[692,151]},"a-light.png":{"file":"a-light.25d245db17df30cd.webp","bytes":6034,"size":[57,62]},"a-water.png":{"file":"a-water.ffa69be434f883ac.webp","bytes":20764,"size":[200,81]},"start-land.png":{"file":"start-land.c380e61c1775d529.webp","bytes":581260,"size":[1062,599],"offset":[0,84]},"pond-v2.webp":{"file":"pond-v2.dbcfb22589fc4756.webp","bytes":59966,"size":[2048,108]},"gem.png":{"file":"gem.8a8ca906b721748c.webp","bytes":2592,"size":[38,49]},"crate.png":{"file":"crate.f8d4aa60d8b303ad.webp","bytes":5940,"size":[54,62]},"merchant.png":{"file":"merchant.0c6c0aec230270d1.webp","bytes":20278,"size":[123,149]},"b-rock.webp":{"file":"b-rock.ebf24d65c326f2db.webp","bytes":255176,"size":[1344,756]},"sun-gate-v2.webp":{"file":"sun-gate-v2.dfd0a5a74954f557.webp","bytes":101466,"size":[348,560]},"b-box.png":{"file":"b-box.d4df0967bfc00fd8.webp","bytes":14514,"size":[108,105]},"b-base.png":{"file":"b-base.ed8bb9284a53158f.webp","bytes":4736,"size":[111,40]},"b-button.png":{"file":"b-button.834e82be2f43c00c.webp","bytes":3520,"size":[84,34]},"b-mushroom.png":{"file":"b-mushroom.13493433cf5527c0.webp","bytes":3758,"size":[51,53]},"b-crystal-0.png":{"file":"b-crystal-0.ee6bf4efc6787d4f.webp","bytes":2588,"size":[35,49]},"b-crystal-1.png":{"file":"b-crystal-1.97aeffa19ef10d34.webp","bytes":2608,"size":[35,49]},"b-crystal-2.png":{"file":"b-crystal-2.a1d7fb73f007b784.webp","bytes":2574,"size":[35,49]},"b-blue.png":{"file":"b-blue.a9aa84211e047f19.webp","bytes":2272,"size":[33,47]},"b-portal.png":{"file":"b-portal.c675d66627fbe578.webp","bytes":65866,"size":[350,335]},"b-arch.png":{"file":"b-arch.1e1b2f73a2a1f59b.webp","bytes":28796,"size":[174,158]},"b-foreground.png":{"file":"b-foreground.86553ac4be5c429d.webp","bytes":71434,"size":[1344,225]},"b-land.png":{"file":"b-land.1e5880e4002c55cc.webp","bytes":74732,"size":[1344,473],"offset":[0,283]},"b-light.png":{"file":"b-light.8f4a84b21b631469.webp","bytes":2926,"size":[44,39]},"c-vine-0.png":{"file":"c-vine-0.e05ee66478510f99.webp","bytes":10914,"size":[58,160]},"c-vine-1.png":{"file":"c-vine-1.164a715e49489abd.webp","bytes":2132,"size":[17,133]},"c-vine-2.png":{"file":"c-vine-2.dcc8d770ca556c22.webp","bytes":17130,"size":[64,264]},"c-vine-3.png":{"file":"c-vine-3.ea582294be06246f.webp","bytes":12392,"size":[56,203]},"c-pole.png":{"file":"c-pole.859cc6be48404373.webp","bytes":4084,"size":[35,107]},"c-flag.png":{"file":"c-flag.d0b267fecbfed129.webp","bytes":5742,"size":[85,53]},"c-balloon.png":{"file":"c-balloon.6ce7baf05ceaf44a.webp","bytes":5078,"size":[51,113]},"c-spring.png":{"file":"c-spring.c9ff222175de8305.webp","bytes":9830,"size":[94,94]},"c-raft.png":{"file":"c-raft.ac754a1c518c397a.webp","bytes":18764,"size":[222,80]},"c-crystal-0.png":{"file":"c-crystal-0.a622cc27968a7b2a.webp","bytes":2162,"size":[31,41]},"c-crystal-1.png":{"file":"c-crystal-1.87dd89bf7075fc69.webp","bytes":2184,"size":[31,41]},"c-crystal-2.png":{"file":"c-crystal-2.f089d21c4f40bc37.webp","bytes":2250,"size":[31,41]},"c-crystal-3.png":{"file":"c-crystal-3.f5d0b83933b37d22.webp","bytes":2156,"size":[31,41]},"c-crystal-4.png":{"file":"c-crystal-4.565c7a4e10af99f6.webp","bytes":2144,"size":[31,41]},"c-crystal-5.png":{"file":"c-crystal-5.6f3ddc5e67bc1add.webp","bytes":2062,"size":[31,41]},"c-land.png":{"file":"c-land.5917d84a5c01f37e.webp","bytes":140672,"size":[1344,614],"offset":[0,142]},"c-light.png":{"file":"c-light.1a93a0dcb79122dd.webp","bytes":2882,"size":[41,37]},"c-pool.png":{"file":"c-pool.57d4872b8f81e0ee.webp","bytes":24296,"size":[325,77]},"ui-dialogue.png":{"file":"ui-dialogue.4ee46b815ec15c5d.webp","bytes":251372,"size":[676,336]},"ui-portrait.png":{"file":"ui-portrait.d047bf9f7d2dd302.webp","bytes":76816,"size":[313,375]},"ui-cap.png":{"file":"ui-cap.48d7cd82ad3b0a54.webp","bytes":17792,"size":[119,121]},"ui-left.png":{"file":"ui-left.0b25592ee6ccc423.webp","bytes":51538,"size":[217,335]},"ui-right.png":{"file":"ui-right.8b96ee049c75428a.webp","bytes":55182,"size":[211,338]},"ui-rail.png":{"file":"ui-rail.1f8365c6597b9e0a.webp","bytes":77000,"size":[999,68]},"ui-post.png":{"file":"ui-post.189bd31d3a407bb7.webp","bytes":13124,"size":[48,216]},"ui-paper.png":{"file":"ui-paper.76efe6136aaaced7.webp","bytes":28252,"size":[185,130]},"ui-fibre.png":{"file":"ui-fibre.9aa6ae2cb38d6a2c.webp","bytes":258104,"size":[856,258]},"ui-banner.png":{"file":"ui-banner.3e9337503ee3a0bb.webp","bytes":124976,"size":[813,155]},"ui-defeat.png":{"file":"ui-defeat.de1cceb040af4181.webp","bytes":136598,"size":[713,223]},"ui-victory.png":{"file":"ui-victory.4298f8178ee2b8af.webp","bytes":160844,"size":[749,229]},"ui-boards.png":{"file":"ui-boards.e490b41db5b1df64.webp","bytes":74084,"size":[1192,58]}}};
+</script>
+<script>
+window.VALLEY_ENGINE='runtime/three.170c6789f43217c9.js';
+</script>
+<script>
+'use strict';
+window.Valley = window.Valley || {};
+(() => {
+  const {groups, items} = window.VALLEY_CATALOG;
+  const cache = new Map();
+  const queue = [];
+  const connection = navigator.connection;
+  const limited = Boolean(connection?.saveData || /2g/.test(connection?.effectiveType));
+  const limit = limited ? 3 : 6;
+  const offline = window.VALLEY_OFFLINE;
+  let running = 0, background = 0;
+  const stats = {decodeMs:0, retries:0, frames:0, frameMs:0, slowFrames:0};
+  const mark = name => performance.mark('valley:' + name);
+  const nextFrame = () => new Promise(resolve => requestAnimationFrame(resolve));
+  const parsed = new Promise(resolve => {
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', resolve, {once:true});
+    else resolve();
+  });
+  async function source(name) {
+    const file = items[name].file;
+    if (!offline) return 'runtime/' + file;
+    // Deferred blocks can still be arriving when the first paint occurs.
+    if (!document.getElementById(file)) await parsed;
+    const block = document.getElementById(file);
+    if (!block) throw Error('缺少离线素材 ' + name);
+    return block.textContent;
+  }
+  async function decode(entry) {
+    const url = await source(entry.name);
+    for (let attempt = 0; ; attempt++) {
+      const img = entry.node || new Image();
+      img.decoding = 'async';
+      img.fetchPriority = entry.priority === 0 ? 'high' : 'low';
+      try {
+        await new Promise((resolve, reject) => {
+          const timer = setTimeout(() => {
+            img.removeAttribute('src');
+            reject(Error('素材加载超时 ' + entry.name));
+          }, 20000);
+          img.onload = () => {clearTimeout(timer); resolve();};
+          img.onerror = () => {clearTimeout(timer); reject(Error('素材加载失败 ' + entry.name));};
+          img.src = url;
+        });
+        const start = performance.now();
+        await img.decode();
+        stats.decodeMs += performance.now() - start;
+        img.onload = img.onerror = null;
+        return img;
+      } catch (error) {
+        if (attempt === 1) throw error;
+        stats.retries++;
+        await new Promise(resolve => setTimeout(resolve, 180));
+      }
+    }
+  }
+  async function run(entry) {
+    const low = entry.priority > 0;
+    running++;
+    if (low) background++;
+    entry.status = 'loading';
+    try {
+      const img = await decode(entry);
+      entry.status = 'loaded';
+      if (offline) document.getElementById(items[entry.name].file)?.remove();
+      entry.resolve(img);
+    } catch (error) {
+      entry.status = 'failed';
+      entry.reject(error);
+    } finally {
+      running--;
+      if (low) background--;
+      pump();
+    }
+  }
+  function pump() {
+    queue.sort((a,b) => a.priority - b.priority);
+    while (queue.length && running < limit) {
+      if (queue[0].priority > 0 && (background >= 2 || running > background)) break;
+      run(queue.shift());
+    }
+  }
+  function image(name, priority = 0, node) {
+    if (!items[name]) return Promise.reject(Error('未登记素材 ' + name));
+    let entry = cache.get(name);
+    if (!entry || entry.status === 'failed') {
+      entry = {name, priority, node, status:'queued'};
+      entry.promise = new Promise((resolve,reject) => Object.assign(entry,{resolve,reject}));
+      cache.set(name, entry);
+      queue.push(entry);
+      pump();
+    } else if (entry.status === 'queued' && priority < entry.priority) {
+      entry.priority = priority;
+      pump();
+    }
+    return entry.promise;
+  }
+  async function group(key, priority = 0) {
+    const pairs = await Promise.all(groups[key].map(async name => [name, await image(name, priority)]));
+    return Object.fromEntries(pairs);
+  }
+  function loadingSnapshot() {
+    let loaded = 0, failed = 0, bytes = 0;
+    for (const entry of cache.values()) {
+      if (entry.status === 'loaded') {loaded++; bytes += items[entry.name].bytes;}
+      if (entry.status === 'failed') failed++;
+    }
+    return {loaded, failed, total:cache.size, bytes, progress:loaded / Math.max(1,cache.size)};
+  }
+  function metrics() {
+    const times = performance.getEntriesByType('mark').filter(e => e.name.startsWith('valley:'));
+    const requests = [...performance.getEntriesByType('navigation'), ...performance.getEntriesByType('resource')]
+      .filter(e => /^https?:/.test(e.name));
+    const paint = performance.getEntriesByName('first-contentful-paint')[0];
+    return {...stats, firstContentfulPaint:paint?.startTime, images:loadingSnapshot(), fps:stats.frameMs ? 1000*stats.frames/stats.frameMs : null,
+      requests:requests.length, transferBytes:requests.reduce((n,e) => n+e.transferSize,0),
+      times:times.map(e => [e.name.slice(7),Math.round(e.startTime)])};
+  }
+  let engine;
+  async function loadEngine() {
+    if (offline) {
+      if (!document.getElementById('engine')) await parsed;
+      const block = document.getElementById('engine');
+      const script = document.createElement('script');
+      script.text = block.textContent;
+      document.head.append(script);
+      script.remove();
+      if (window.THREE?.WebGLRenderer) block.remove();
+    } else {
+      await new Promise((resolve,reject) => {
+        const script = document.createElement('script');
+        script.src = window.VALLEY_ENGINE || 'vendor/three.min.js';
+        const timer = setTimeout(() => script.onerror(), 20000);
+        script.onload = () => {clearTimeout(timer);resolve();};
+        script.onerror = () => {clearTimeout(timer);script.remove();reject(Error('场景引擎加载失败'));};
+        document.head.append(script);
+      });
+    }
+    if (!window.THREE?.WebGLRenderer) throw Error('场景引擎不可用');
+    mark('engine');
+  }
+  function ensureEngine() {
+    if (!engine) engine = loadEngine().catch(() => loadEngine()).catch(error => {engine=null;throw error;});
+    return engine;
+  }
+  function releaseOpening() {
+    opening.length = 0;
+    for (const name of groups.opening) {
+      cache.delete(name);
+    }
+  }
+  const required = [...groups.opening,...groups.menu,...groups.idle];
+  function progress() {
+    return required.filter(name => cache.get(name)?.status === 'loaded').length / (required.length+1);
+  }
+  const opening = [...document.querySelectorAll('[data-loading-asset]')];
+  const openingReady = Promise.all(opening.map(async node => {
+    const asset = await image(node.dataset.loadingAsset,0,node);
+    if (asset !== node) {
+      node.src = asset.src;
+      await node.decode();
+    }
+    if (node.classList.contains('opening-backdrop')) mark('backdrop-decoded');
+  })).then(() => mark('theatre'));
+  openingReady.catch(() => {}); // initializeGame consumes the same promise after the scripts load.
+  Object.assign(Valley, {image, loadingSnapshot, metrics, assets:{items,group,progress,openingReady,
+    mark,stats,nextFrame,ensureEngine,limited,releaseOpening}});
+})();
+
+</script>
+<!-- menu-assets -->
+<script>
+'use strict';
+window.Valley = window.Valley || {};
+(() => {
+  const files = {
+    thigh:'thigh.webp', shin:'shin.webp', walkBody:'walk-body.webp', walkHand:'walk-hand.webp',
+    walkSword:'walk-sword.webp', walkCape:'walk-cape.webp', walkNear:'walk-near.webp', walkFar:'walk-far.webp',
+    attackFrames:'attack-frames.webp', walkFrames:'walk-frames.webp',
+    jumpFrames:'jump-frames.webp', runFrames:'run-frames.webp'
+  };
+  const clamp = (n,a,b) => Math.max(a,Math.min(b,n));
+  const lerp = (a,b,t) => a+(b-a)*t;
+  const smooth = n => {const t=clamp(n,0,1);return t*t*(3-2*t);};
+  const TAU = Math.PI*2;
+  const fraction = n=>n-Math.floor(n);
+  const rig = {};
+  async function loadRig(group, priority = 0) {
+    const images = await Valley.assets.group(group, priority);
+    for (const [key, file] of Object.entries(files)) {
+      if (images[file]) rig[key] = images[file];
+    }
+    return rig;
+  }
+
+  // All targets are relative to the feet contact plane. Positive values point downward.
+  // Crop pivots are measured on the 560 x 512 standing pose, at half the atlas scale.
+  const pixel=.305;
+  const hipRow=359;
+  const legs={
+    left:{hipX:-3,hipY:0,thigh:18,shin:17},
+    right:{hipX:3,hipY:0,thigh:18.2,shin:17}
+  };
+  const boots={
+    left:{name:'walkNear',width:65*pixel,height:66*pixel,anchorX:.48,anchorY:.69},
+    right:{name:'walkFar',width:77*pixel,height:64*pixel,anchorX:.39,anchorY:.68}
+  };
+  // Timelines use the original video frame numbers. Atlas cells start at zero.
+  const strikePhase=.36,attackDuration=.72;
+  const attackKeys=[[0,18],[.12,23],[.20,29],[.28,35],[.32,37],
+    [strikePhase,40],[.43,43],[.53,55],[.62,67],[.74,72],[.9,79],[1,84]];
+  const flightKeys=[[0,31],[.08,34],[.20,41],[.36,47],[.5,53],
+    [.66,62],[.82,69],[.94,73],[1,75]];
+  const landingKeys=[[0,76],[.15,80],[.34,86],[.62,94],[1,105]];
+
+  function trackFrame(keys,phase){
+    const right=keys.findIndex(([at])=>at>=phase);
+    if(right<0)return keys[keys.length-1][1];
+    if(right===0)return keys[0][1];
+    const [from,value]=keys[right-1],[to,target]=keys[right];
+    return Math.round(lerp(value,target,(phase-from)/(to-from)));
+  }
+  function atlasCell(state){
+    if(state.clip==='walk')return Math.floor(fraction(state.gait)*27);
+    if(state.clip==='run'){
+      // One 17-frame cycle per stride. Frames 100 and 109 make foot contact.
+      return Math.floor(fraction(state.gait)*17+2.5)%17;
+    }
+    if(state.clip==='attack')return trackFrame(attackKeys,state.slash)-18;
+    if(state.crouch!=null)return Math.round(state.crouch*16);
+    if(state.jump!=null)return trackFrame(flightKeys,state.jump)-14;
+    return trackFrame(landingKeys,state.land)-14;
+  }
+  function drawAction(ctx,imgs,state){
+    const sheet=imgs[state.clip+'Frames'];
+    const cell=atlasCell(state);
+    const column=cell%8,row=Math.floor(cell/8);
+    // All four clips share a foot pivot. The jump video has a closer crop.
+    const scale=state.clip==='jump' ? .545 : 2*pixel;
+    ctx.drawImage(sheet,column*280,row*256,280,256,-140*scale,-246*scale,280*scale,256*scale);
+    if(state.clip==='attack')slashEffect(ctx,point(35,-44),state.slash);
+  }
+  function stride(phase,runMix,pace){
+    const step=fraction(phase);
+    const support=lerp(.57,.41,runMix);
+    const track=lerp(70,101,runMix)*support/2;
+    const heel=-.24, toe=lerp(.53,.66,runMix);
+    if(step<support){
+      const q=step/support;
+      const roll=heel*(1-smooth(q/.24))+toe*smooth((q-.56)/.44);
+      return [lerp(track,-track,q)*pace,0,roll*pace];
+    }
+    const swing=(step-support)/(1-support);
+    const lift=Math.sin(Math.PI*swing);
+    const roll=lerp(toe,heel,smooth(swing));
+    return [lerp(-track,track,smooth(swing))*pace,-lerp(10,16,runMix)*lift*pace,roll*pace];
+  }
+  function pose(state) {
+    if(state.clip)return null;
+    const {time=0,gait=0,pace=0,hang=false,runMix=0}=state;
+    const angle=gait*TAU;
+    const [leftX,leftY,leftFoot]=stride(gait+.5,runMix,pace);
+    const [rightX,rightY,rightFoot]=stride(gait,runMix,pace);
+    const breath=(1-pace)*Math.sin(time*2.7);
+    const swing=pace*Math.cos(angle-.25);
+    const p={
+      leftX:leftX-11.5*(1-pace),leftY,leftFoot,
+      rightX:rightX+8*(1-pace),rightY,rightFoot,
+      hipX:pace*lerp(.6,4.1,runMix),
+      hipY:-40.7-.7*pace*Math.sin(angle*2+.6),
+      lean:pace*lerp(.045,.17,runMix),
+      rise:-.85*breath,
+      armAngle:-.39*swing+.025*breath,
+      swordAngle:.22*swing-.035*breath,
+      capeLift:.21*pace+.075*Math.sin(time*4.3-angle*.4)
+    };
+    if(hang){
+      return {...p,hipY:-31,lean:.18,leftX:-13,leftY:-6,rightX:10,rightY:-8,
+        armAngle:-1.8,swordAngle:-.6,capeLift:.34};
+    }
+    p.hipY=reachableHipHeight(p);
+    return p;
+  }
+  const point=(x,y)=>({x,y});
+  const offset=(p,x,y,a)=>point(p.x+x*Math.cos(a)-y*Math.sin(a),p.y+x*Math.sin(a)+y*Math.cos(a));
+  function chain(start,target,a,b,side){
+    const dx=target.x-start.x,dy=target.y-start.y;
+    const raw=Math.max(.001,Math.hypot(dx,dy));
+    const ux=dx/raw,uy=dy/raw;
+    const length=clamp(raw,Math.abs(a-b)+.01,a+b-.01);
+    const along=(a*a-b*b+length*length)/(2*length);
+    const bend=Math.sqrt(Math.max(0,a*a-along*along))*side;
+    return {
+      start,joint:point(start.x+ux*along-uy*bend,start.y+uy*along+ux*bend),
+      end:point(start.x+ux*length,start.y+uy*length)
+    };
+  }
+  function ankleTarget(p,side){
+    const boot=boots[side];
+    const angle=p[side+'Foot'];
+    const contactX=boot.width*(angle<0?-boot.anchorX:1-boot.anchorX)*.88;
+    const sole=boot.height*(1-boot.anchorY)*.96;
+    const soleDepth=sole*Math.cos(angle)+contactX*Math.sin(angle);
+    return point(p[side+'X'],p[side+'Y']-soleDepth);
+  }
+  function hipJoint(p,side,y=p.hipY){
+    const leg=legs[side];
+    return offset(point(p.hipX,y),leg.hipX,leg.hipY,p.lean*.42);
+  }
+  function reachableHipHeight(p){
+    // Raise the pelvis for weight-bearing. At a wide step, lower it only enough for both boots to reach.
+    let y=p.hipY;
+    for(const [side,leg] of Object.entries(legs)){
+      const joint=hipJoint(p,side,0);
+      const ankle=ankleTarget(p,side);
+      const reach=leg.thigh+leg.shin-.38;
+      const rise=Math.sqrt(Math.max(0,reach*reach-(ankle.x-joint.x)**2));
+      y=Math.max(y,ankle.y-joint.y-rise);
+    }
+    return y;
+  }
+  function legChain(p,side){
+    const limb=legs[side];
+    return chain(hipJoint(p,side),ankleTarget(p,side),limb.thigh,limb.shin,-1);
+  }
+  function skeleton(p){
+    const hip=point(p.hipX,p.hipY+p.rise);
+    const local=(x,y)=>offset(hip,(x-280)*pixel,(y-hipRow)*pixel,p.lean);
+    const arm=(start,angle,elbowX,elbowY,handX,handY)=>({
+      start,angle,
+      joint:offset(start,elbowX*pixel,elbowY*pixel,angle),
+      end:offset(start,handX*pixel,handY*pixel,angle)
+    });
+    return {
+      hip,neck:local(277,311),cape:local(191,354),
+      leftLeg:legChain(p,'left'),rightLeg:legChain(p,'right'),
+      leftArm:arm(local(255,340),p.lean+p.armAngle,-13,29,-22,59),
+      rightArm:arm(local(320,350),p.lean+p.swordAngle,9,20,29,31)
+    };
+  }
+  function slashEffect(ctx,hand,t){
+    const life=smooth((t-.30)/(strikePhase-.30))*(1-smooth((t-.54)/.23));
+    if(life<=0)return;
+    ctx.save();
+    ctx.translate(hand.x+14,hand.y+3);ctx.rotate(-.12);ctx.scale(.87,.90);
+    ctx.globalAlpha=life*.92;
+    const light=ctx.createLinearGradient(20,-34,12,29);
+    light.addColorStop(0,'#fff1b92b');light.addColorStop(.50,'#ffe2a6');light.addColorStop(.85,'#fff5c5');light.addColorStop(1,'#f5b7604f');
+    ctx.fillStyle=light;
+    ctx.beginPath();ctx.moveTo(5,-34);ctx.bezierCurveTo(53,-21,45,15,-13,19);
+    ctx.bezierCurveTo(13,10,35,-9,5,-34);ctx.fill();
+    ctx.strokeStyle='#fff7d0';ctx.lineWidth=1.15;ctx.beginPath();ctx.moveTo(9,-31);ctx.bezierCurveTo(46,-15,38,12,-6,18);ctx.stroke();
+    ctx.fillStyle='#ffe1a1';
+    for(const [x,y,r] of [[28,-28,3.2],[36,-18,2],[43,-9,1.65]]){
+      ctx.beginPath();ctx.moveTo(x-r,y);ctx.quadraticCurveTo(x,y-.45,x,y-r);
+      ctx.quadraticCurveTo(x+.4,y,x+r,y);ctx.quadraticCurveTo(x,y+.45,x,y+r);ctx.quadraticCurveTo(x-.4,y,x-r,y);ctx.fill();
+    }
+    ctx.restore();
+  }
+  function paintRig(ctx,imgs,p,feetX,feetY,scale=1,facing=1,state={}) {
+    ctx.save();
+    ctx.translate(feetX,feetY);ctx.scale(scale*facing,scale);
+    if(state.clip){
+      drawAction(ctx,imgs,state);
+      ctx.restore();
+      return;
+    }
+    const b=skeleton(p);
+    function part(name,at,w,h,ox,oy,rot=0){
+      ctx.save();ctx.translate(at.x,at.y);ctx.rotate(rot);
+      ctx.drawImage(imgs[name],-w*ox,-h*oy,w,h);ctx.restore();
+    }
+    function skin(name,boneA,boneB,w,top,bottom){
+      const dx=boneB.x-boneA.x,dy=boneB.y-boneA.y;
+      const length=Math.hypot(dx,dy);
+      const h=length+top+bottom;
+      part(name,boneA,w,h,.50,top/h,Math.atan2(dy,dx)-Math.PI/2);
+    }
+    function leg(bone,boot,angle){
+      skin('shin',bone.joint,bone.end,10,4,2);
+      skin('thigh',bone.start,bone.joint,13,4,2);
+      part(boot.name,bone.end,boot.width,boot.height,boot.anchorX,boot.anchorY,angle);
+    }
+    // Match the cuts in tools/walk_parts.py. Rotate around the attachment
+    // inside each cut, keeping the hand, guard and blade together.
+    function piece(name,joint,pivotX,pivotY,angle){
+      ctx.save();
+      ctx.translate(joint.x,joint.y);
+      ctx.rotate(angle);
+      ctx.scale(pixel,pixel);
+      ctx.drawImage(imgs[name],-pivotX,-pivotY);
+      ctx.restore();
+    }
+    piece('walkCape',b.cape,73,24,p.lean+p.capeLift);
+    leg(b.rightLeg,boots.right,p.rightFoot);
+    leg(b.leftLeg,boots.left,p.leftFoot);
+    piece('walkSword',b.rightArm.start,7,66,b.rightArm.angle);
+    piece('walkBody',b.hip,160,hipRow-116,p.lean);
+    piece('walkHand',b.leftArm.start,49,20,b.leftArm.angle);
+
+    ctx.restore();
+  }
+
+  // A few shaded lobes per particle retain the soft clay-like silhouette of the art.
+  let puffCanvas;
+  function brush(){
+    if(puffCanvas)return puffCanvas;
+    const c=document.createElement('canvas');c.width=c.height=72;
+    const ctx=c.getContext('2d');
+    for(const [x,y,r] of [[35,41,29],[47,37,22],[29,26,20],[19,44,15]]){
+      const edge=ctx.createRadialGradient(x-5,y-9,1,x,y,r);
+      edge.addColorStop(0,'#fff4e1f6');edge.addColorStop(.54,'#e9cbaaeb');
+      edge.addColorStop(.82,'#bc9a7a91');edge.addColorStop(1,'#aa896e00');
+      ctx.fillStyle=edge;ctx.fillRect(x-r,y-r,r*2,r*2);
+    }
+    puffCanvas=c;return c;
+  }
+  function paintDust(ctx,particles,now,originX,originY,scale=1){
+    if(!particles?.length)return;
+    ctx.save();
+    for(const puff of particles){
+      const elapsed=now-puff.at;
+      if(elapsed<0||elapsed>=puff.life)continue;
+      const f=elapsed/puff.life,motion=1-Math.exp(-5*elapsed);
+      const x=originX+(puff.x+puff.dx*motion)*scale;
+      const y=originY+(puff.y-puff.up*motion)*scale;
+      const r=puff.size*(.55+f*.78)*scale;
+      ctx.globalAlpha=(1-smooth(f)) * puff.alpha * smooth(elapsed/.035);
+      ctx.drawImage(brush(),x-r,y-r,r*2,r*2);
+    }
+    ctx.restore();
+  }
+  Object.assign(Valley,{clamp,lerp,smooth,TAU,loadRig,atlasCell,pose,skeleton,paintRig,paintDust,strikePhase,attackDuration});
+})();
+
+</script>
+<script>
+Valley.artBounds = {
+  "a-lift": [
+    51,
+    580,
+    219,
+    61
+  ],
+  "a-sling": [
+    63,
+    478,
+    196,
+    107
+  ],
+  "a-cord": [
+    149,
+    382,
+    16,
+    102
+  ],
+  "a-cart": [
+    1017,
+    416,
+    218,
+    89
+  ],
+  "a-patrol": [
+    785,
+    704,
+    95,
+    88
+  ],
+  "a-crystal-0": [
+    722,
+    575,
+    49,
+    67
+  ],
+  "a-crystal-1": [
+    794,
+    575,
+    49,
+    67
+  ],
+  "a-crystal-2": [
+    867,
+    575,
+    49,
+    67
+  ],
+  "a-balloon": [
+    536,
+    89,
+    96,
+    112
+  ],
+  "a-mill-0": [
+    748,
+    138,
+    77,
+    68
+  ],
+  "a-mill-1": [
+    932,
+    99,
+    64,
+    75
+  ],
+  "a-vine-0": [
+    993,
+    10,
+    68,
+    204
+  ],
+  "a-vine-1": [
+    1065,
+    24,
+    20,
+    164
+  ],
+  "a-vine-2": [
+    1091,
+    18,
+    77,
+    331
+  ],
+  "a-vine-3": [
+    1188,
+    19,
+    65,
+    253
+  ],
+  "c-vine-0": [
+    807,
+    10,
+    58,
+    160
+  ],
+  "c-vine-1": [
+    866,
+    20,
+    17,
+    133
+  ],
+  "c-vine-2": [
+    887,
+    19,
+    64,
+    264
+  ],
+  "c-vine-3": [
+    960,
+    17,
+    56,
+    203
+  ],
+  "a-track": [
+    643,
+    452,
+    731,
+    59
+  ],
+  "a-flowers": [
+    739,
+    778,
+    933,
+    163
+  ],
+  "a-land": [
+    0,
+    0,
+    1672,
+    941
+  ],
+  "start-land": [
+    0,
+    0,
+    1070,
+    683
+  ],
+  "b-box": [
+    476,
+    557,
+    108,
+    105
+  ],
+  "b-base": [
+    617,
+    627,
+    111,
+    40
+  ],
+  "b-button": [
+    630,
+    622,
+    84,
+    34
+  ],
+  "b-mushroom": [
+    386,
+    415,
+    51,
+    53
+  ],
+  "b-crystal-0": [
+    605,
+    381,
+    35,
+    49
+  ],
+  "b-crystal-1": [
+    655,
+    381,
+    35,
+    49
+  ],
+  "b-crystal-2": [
+    704,
+    381,
+    35,
+    49
+  ],
+  "b-blue": [
+    775,
+    573,
+    33,
+    47
+  ],
+  "b-portal": [
+    496,
+    152,
+    350,
+    335
+  ],
+  "b-arch": [
+    38,
+    149,
+    174,
+    158
+  ],
+  "b-foreground": [
+    0,
+    531,
+    1344,
+    225
+  ],
+  "b-land": [
+    0,
+    0,
+    1344,
+    756
+  ],
+  "c-pole": [
+    1166,
+    115,
+    35,
+    107
+  ],
+  "c-flag": [
+    1185,
+    129,
+    85,
+    53
+  ],
+  "c-balloon": [
+    1222,
+    364,
+    51,
+    113
+  ],
+  "c-spring": [
+    391,
+    558,
+    94,
+    94
+  ],
+  "c-raft": [
+    641,
+    621,
+    222,
+    80
+  ],
+  "c-crystal-0": [
+    559,
+    441,
+    31,
+    41
+  ],
+  "c-crystal-1": [
+    596,
+    441,
+    31,
+    41
+  ],
+  "c-crystal-2": [
+    632,
+    441,
+    31,
+    41
+  ],
+  "c-crystal-3": [
+    695,
+    571,
+    31,
+    41
+  ],
+  "c-crystal-4": [
+    738,
+    571,
+    31,
+    41
+  ],
+  "c-crystal-5": [
+    780,
+    571,
+    31,
+    41
+  ],
+  "c-flowers": [
+    0,
+    615,
+    1344,
+    141
+  ],
+  "c-land": [
+    0,
+    0,
+    1344,
+    756
+  ],
+  "c-balloon-air": [
+    454,
+    75,
+    75,
+    91
+  ],
+  "a-ridge": [
+    0,
+    0,
+    2048,
+    683
+  ],
+  "a-valley": [
+    0,
+    0,
+    2048,
+    683
+  ],
+  "a-falls": [
+    1308,
+    273,
+    39,
+    37
+  ],
+  "c-ridge": [
+    0,
+    0,
+    1344,
+    756
+  ],
+  "c-valley": [
+    0,
+    0,
+    1344,
+    756
+  ],
+  "c-falls": [
+    486,
+    332,
+    45,
+    42
+  ],
+  "a-canopy": [
+    980,
+    0,
+    692,
+    151
+  ],
+  "a-light": [
+    1373,
+    639,
+    57,
+    62
+  ],
+  "b-light": [
+    207,
+    190,
+    44,
+    39
+  ],
+  "c-light": [
+    244,
+    534,
+    41,
+    37
+  ],
+  "a-water": [
+    137,
+    800,
+    200,
+    81
+  ],
+  "c-pool": [
+    0,
+    0,
+    325,
+    77
+  ]
+};
+
+</script>
+<script>
+'use strict';
+(() => {
+  const V=Valley;
+  const names=['树屋商店','木箱阶梯','水晶高台','断桥吊板','石柱矿车','晶矿入口','水晶洞穴','瀑布浮岛','终点旗台'];
+  const task=[
+    '向右走，跳上木箱', '从第二只木箱跳上草台', '助跑跳到吊板上',
+    '搭吊板升高，向右跳上石柱', '跳上红车，在洞口前落地', '向右走进灯笼旁的洞口',
+    '从木箱左侧把它推到压板上', '跳上蘑菇，或搭木车过水', '沿石阶登顶，触碰红旗'
+  ];
+  const rooms={
+    forest:{w:2048,h:636,fall:575},
+    cave:{w:1344,h:756,fall:733},
+    summit:{w:1344,h:756,fall:709}
+  };
+  // A's 165-pixel reference figure and the two 110-pixel figures share the existing world-space height.
+  const approachMap={x:914,y:-3,scale:.68};
+  const ax=x=>approachMap.x+approachMap.scale*x;
+  const ay=y=>approachMap.y+approachMap.scale*y;
+  const crystals=[];
+  function crystal(room,x,y,art){crystals.push({id:crystals.length,room,x,y,art});}
+  [619,669,719].forEach(x=>crystal('forest',x,289,'gem'));
+  [746,818,891].forEach((x,i)=>crystal('forest',ax(x),ay(608),'a-crystal-'+i));
+  [622,672,721].forEach((x,i)=>crystal('cave',x,405,'b-crystal-'+i));
+  crystal('cave',791,596,'b-blue');
+  [574,611,647,710,753,795].forEach((x,i)=>crystal('summit',x,i<3?461:591,'c-crystal-'+i));
+  const zone=(id,x1,x2,y,y2=y,walk=false)=>({id,x1,x2,y,y2,walk});
+  const path=(id,x1,x2,y,y2=y)=>zone(id,x1,x2,y,y2,true);
+  const ground={
+    forest:[path('field',0,286,482),path('slope',286,421,482,523),path('grass',421,688,523,529),
+      path('crates-base',688,968,529),zone('crate1',696,770,470),zone('crate2',730,808,416),
+      zone('spare',776,829,470),zone('high',540,798,325),zone('pillar',ax(372),ax(645),ay(509)),
+      path('bank',ax(359),2048,ay(782),ay(784))],
+    cave:[zone('entry',0,382,305),zone('wood',307,479,457),zone('altar',479,830,457),
+      zone('exit',845,1344,311),zone('road',34,1292,648),zone('mushroom',391,433,422)],
+    summit:[zone('shore',0,589,645),zone('spring',398,479,568),zone('island',538,682,501),
+      path('island2',739,850,414),path('ladder',850,912,414,346),path('terrace',912,1030,346),
+      path('bank',834,931,635),path('stairs1',931,1016,635,555),path('landing',1016,1098,555),
+      path('stairs2',1098,1190,555,470),path('turn',1190,1344,470),
+      path('returnSteps',1061,1190,346,470),path('returnTop',1030,1061,346),
+      path('lastSteps',1030,1148,346,218),path('flag',1148,1344,218)]
+  };
+  // World-space door interiors. The lift lands at x=663, before the portal's right edge.
+  const passages=[
+    {room:'forest',floor:'bank',left:1998,right:2030,top:424,bottom:531},
+    {room:'cave',floor:'altar',left:769,right:797,top:354,bottom:457},
+    {room:'cave',floor:'exit',left:1138,right:1172,top:194,bottom:311}
+  ];
+  function platforms(){
+    return {
+      lift:{x:ax(160),y:ay(582),min:ay(468),max:ay(582),axis:'y',speed:46,half:70,dir:-1,wait:1.4},
+      cart:{x:ax(790),y:ay(419),min:ax(782),max:ax(1223),axis:'x',speed:97,half:69,dir:1,wait:1.7},
+      raft:{x:753,y:625,min:654,max:796,axis:'x',speed:66,half:102,dir:-1,wait:.85}
+    };
+  }
+  Object.assign(V,{rooms,ground,passages,platforms,ax,ay,approachMap,zone,crystals,names,task});
+})();
+
+</script>
+<script>
+'use strict';
+(() => {
+  const V=Valley, {clamp}=V;
+  const layerInfo=[
+    {id:'sky',name:'天空与远处洞壁',speed:.28},
+    {id:'ridge',name:'山脉与风车塔',speed:.54},
+    {id:'distant',name:'山谷与瀑布',speed:.77},
+    {id:'balloon',name:'热气球',speed:.36},
+    {id:'mill',name:'风车叶片',speed:.54},
+    {id:'terrain',name:'地形与建筑',speed:1},
+    {id:'objects',name:'机关与水晶',speed:1},
+    {id:'actors',name:'商人与巡逻怪',speed:1},
+    {id:'smoke',name:'树屋烟圈',speed:1},
+    {id:'leaves',name:'花草与藤蔓',speed:1.04}
+  ];
+  function sheet(w,h,draw){
+    const c=document.createElement('canvas');c.width=w;c.height=h;
+    draw(c.getContext('2d'),w,h);
+    return c;
+  }
+  function softDot(color,edge){
+    return sheet(100,100,c=>{
+      const g=c.createRadialGradient(49,49,0,50,50,49);g.addColorStop(0,color);g.addColorStop(1,edge);
+      c.fillStyle=g;c.fillRect(0,0,100,100);
+    });
+  }
+  class SceneView{
+    constructor(host){
+      this.host = host;
+      this.images = {};
+      this.textures = new Map();
+      this.planes = new Map();
+      this.gems = [];
+      this.renderer=new THREE.WebGLRenderer({alpha:false,antialias:true});
+      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.75));
+      this.renderer.outputColorSpace=THREE.SRGBColorSpace;
+      this.renderer.setClearColor(0x69bfc7);
+      this.renderer.domElement.setAttribute('aria-hidden','true');
+      this.renderer.domElement.classList.add('scene-art');
+      host.append(this.renderer.domElement);
+      this.scene=new THREE.Scene();this.camera=new THREE.OrthographicCamera(-1,1,1,-1,.01,200);
+      this.camera.position.z=100;
+      this.regions = {};
+      this.size = {w:host.clientWidth,h:host.clientHeight};
+      this.renderer.setSize(this.size.w,this.size.h,false);
+      this.setupActor();
+    }
+    async warmShader(){
+      if (this.renderer.extensions.has('KHR_parallel_shader_compile') && this.renderer.compileAsync) {
+        await this.renderer.compileAsync(this.scene, this.camera);
+      }
+    }
+    async prepare(room, images, urgent){
+      const start = performance.now();
+      Object.assign(this.images, images);
+      const group = new THREE.Group();
+      const layers = Object.fromEntries(layerInfo.map(k => [k.id, new THREE.Group()]));
+      group.add(...Object.values(layers));
+      group.visible = false;
+      this.scene.add(group);
+      this.regions[room] = {group, layers, drifts:[], vines:[], rotors:[], lights:[], flows:[]};
+      if (room === 'forest') this.setupForest();
+      if (room === 'cave') this.setupCave();
+      if (room === 'summit') this.setupSummit();
+      this.setupGems(room);
+      for (const lamp of this.regions[room].lights) lamp.material.blending=THREE.AdditiveBlending;
+      V.assets.stats[room + 'BuildMs'] = performance.now() - start;
+      // On an immediate entry, let Three.js upload only the textures in the actual frustum.
+      // For advance loads, distribute uploads across frames and yield to live input.
+      if (!urgent()) {
+        const textures = new Set();
+        group.traverse(node => {if (node.material) textures.add(node.material.map);});
+        let batch = performance.now();
+        for (const texture of textures) {
+          if (urgent()) break;
+          this.renderer.initTexture(texture);
+          if (performance.now() - batch > 3) {
+            await V.assets.nextFrame();
+            batch = performance.now();
+          }
+        }
+      }
+      V.assets.stats[room + 'PrepareMs'] = performance.now() - start;
+      V.assets.mark(room + '-ready');
+    }
+    mesh(source,x,y,w,h,z,parent,sharedMaterial){
+      if (!source) throw Error('未就绪的贴图');
+      let tex = this.textures.get(source);
+      if (!tex) {
+        tex = source instanceof HTMLCanvasElement ? new THREE.CanvasTexture(source) : new THREE.Texture(source);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.needsUpdate = true;
+        this.textures.set(source, tex);
+      }
+      const size = w + 'x' + h;
+      if (!this.planes.has(size)) this.planes.set(size, new THREE.PlaneGeometry(w,h));
+      const material = sharedMaterial || new THREE.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false});
+      const m=new THREE.Mesh(this.planes.get(size),material);
+      m.position.set(x,-y,z);m.renderOrder=z;parent.add(m);return m;
+    }
+    art(name,x,y,w,h,z,parent){return this.mesh(this.images[name],x,y,w,h,z,parent);}
+    cut(id,z,parent,scale=1,dx=0,dy=0){
+      let [x,y,w,h] = V.artBounds[id];
+      const meta = V.assets.items[id+'.png'];
+      if (meta.offset) {
+        x += meta.offset[0]; y += meta.offset[1];
+        [w,h] = meta.size;
+      }
+      const node=this.art(id+'.png',dx+(x+w/2)*scale,dy+(y+h/2)*scale,w*scale,h*scale,z,parent);
+      node.userData={x:node.position.x,y:-node.position.y,w:w*scale,h:h*scale};
+      return node;
+    }
+    outside(room,prefix){
+      const region=this.regions[room], L=region.layers;
+      const start=room==='forest',w=V.rooms[room].w,h=start?683:756;
+      this.art(prefix+'-sky.webp',w/2,h/2,w,h,0,L.sky);
+      this.cut(prefix+'-ridge',1,L.ridge);
+      this.cut(prefix+'-valley',2,L.distant);
+      const scale=start?V.approachMap.scale:1344/1672;
+      const dx=start?V.approachMap.x:0,dy=start?V.approachMap.y:0;
+      const airship=start?this.cut('a-balloon',1.5,L.balloon,scale,dx,dy):this.cut('c-balloon-air',1.5,L.balloon);
+      region.drifts.push(airship);
+      if(start){
+        for(let i=0;i<2;i++)region.rotors.push(this.cut('a-mill-'+i,1.2,L.mill,scale,dx,dy));
+      }
+      region.flows.push(this.cut(prefix+'-falls',2.1,L.distant));
+      this.cut(prefix+'-land',5,L.terrain,start?scale:1,dx,dy);
+      this.cut(prefix+'-flowers',18,L.leaves,start?scale:1,dx,dy);
+      this.cut('a-canopy',19,L.leaves,scale,dx,dy);
+      for(let i=0;i<4;i++)region.vines.push(this.cut(prefix+'-vine-'+i,18.5,L.leaves,start?scale:1,dx,dy));
+      region.lights.push(this.cut(prefix+'-light',7,L.objects,start?scale:1,dx,dy));
+    }
+    setupForest(){
+      const L=this.regions.forest.layers;
+      this.outside('forest','a');
+      const map=V.approachMap;
+      const A=(name,z,parent=L.objects)=>this.cut('a-'+name,z,parent,map.scale,map.x,map.y);
+      this.art('pond-v2.webp',1024,629,2048,108,4,L.terrain);
+      this.cut('start-land',5.2,L.terrain);
+      this.water=A('water',5.3,L.terrain);
+      A('track',6,L.terrain);
+      this.strap=A('sling',7);this.cord=A('cord',6.5);this.lift=A('lift',8);this.cart=A('cart',8);
+      this.monster=A('patrol',11,L.actors);
+      this.crate=this.art('crate.png',802,499,54,62,7,L.objects);
+      this.merchant=this.art('merchant.png',146,462,56,69,11,L.actors);
+      const crown=sheet(910,185,c=>c.drawImage(this.images['canopy-v2.webp'],0,0,910,185,0,0,910,185));
+      this.mesh(crown,455,92.5,910,185,18,L.leaves);
+      const ring=sheet(100,60,c=>{
+          c.strokeStyle='#fff5d0';c.lineWidth=8;c.shadowColor='#ffe9b6';c.shadowBlur=5;
+          c.beginPath();c.ellipse(50,30,37,15,0,0,V.TAU);c.stroke();
+        });
+      this.rings=Array.from({length:6},()=>this.mesh(ring,318,86,1,1,10,L.smoke));
+      const coin=sheet(64,64,c=>{
+        const g=c.createRadialGradient(23,19,2,32,32,29);g.addColorStop(0,'#fff3aa');g.addColorStop(.62,'#ffce47');g.addColorStop(1,'#a26320');
+        c.fillStyle=g;c.beginPath();c.arc(32,32,27,0,V.TAU);c.fill();c.strokeStyle='#fff2a4';c.lineWidth=3;
+        c.beginPath();c.arc(32,32,20,0,V.TAU);c.stroke();
+      });
+      const firstCoin=this.mesh(coin,0,0,19,19,10,L.objects);
+      this.coinNodes=[firstCoin];
+      for(let i=1;i<5;i++)this.coinNodes.push(this.mesh(coin,0,0,19,19,10,L.objects,firstCoin.material));
+    }
+    setupCave(){
+      const region=this.regions.cave;
+      const B=this.regions.cave.layers;
+      this.art('b-rock.webp',672,378,1344,756,0,B.sky);
+      this.cut('b-land',5,B.terrain);
+      this.cut('b-foreground',18,B.leaves);
+      region.lights.push(this.cut('b-light',7,B.objects));
+      this.portal=this.cut('b-portal',6,B.objects);
+      this.mushroom=this.cut('b-mushroom',8,B.objects);
+      this.cut('b-base',6.5,B.objects);
+      this.button=this.cut('b-button',7,B.objects);
+      this.box=this.cut('b-box',9,B.objects);
+      this.art('b-arch.png',1127,234,174,158,5.6,B.terrain).scale.x=-1;
+      this.gate=this.art('sun-gate-v2.webp',1126,240,99,148,7,B.objects);
+      this.gate.material.color.setHex(0xafa5b9);
+      this.circuit=sheet(530,420,()=>{});
+      this.circuitNode=this.mesh(this.circuit,866,451,530,420,6.4,B.objects);
+      this.powerGlow=this.mesh(softDot('#a5faffb8','#5bcfff00'),672,540,207,214,8,B.objects);
+      this.portalFlash=this.mesh(softDot('#ad90ffed','#4934f500'),0,0,143,190,16,B.objects);
+      this.portalFlash.material.blending=THREE.AdditiveBlending;
+      this.portalFlash.visible=false;
+    }
+    setupSummit(){
+      this.outside('summit','c');
+      const C=this.regions.summit.layers;
+      this.pool=this.art('c-pool.png',700,717,325,79,4,C.terrain);
+      this.spring=this.cut('c-spring',8,C.objects);
+      this.raft=this.cut('c-raft',8,C.objects);
+      this.yellow=this.cut('c-balloon',8,C.objects);
+      this.cut('c-pole',7,C.objects);
+      this.flag=this.cut('c-flag',8,C.objects);
+    }
+    setupGems(target){
+      V.crystals.forEach(({room,x,y,art}, index)=>{
+        if (room !== target) return;
+        const parent=this.regions[room].layers.objects;
+        if(art==='gem'){this.gems[index]=this.art('gem.png',x,y,38,49,10,parent);return;}
+        const [,,w,h]=V.artBounds[art],scale=room==='forest'?V.approachMap.scale:1;
+        this.gems[index]=this.art(art+'.png',x,y,w*scale,h*scale,10,parent);
+      });
+    }
+    setupActor(){
+      this.heroCanvas=sheet(368,326,()=>{});
+      this.hero=this.mesh(this.heroCanvas,200,400,184,163,15,this.scene);
+      this.shadow=this.mesh(softDot('#17152aad','#2f213300'),200,400,54,12,13,this.scene);
+      this.dustCanvas=sheet(640,360,()=>{});
+      this.dust=this.mesh(this.dustCanvas,200,400,320,180,14,this.scene);
+      this.dust.visible=false;
+    }
+    drawCircuit(s){
+      if (s.power === this.lastPower) return;
+      this.lastPower = s.power;
+      // The pulse first climbs from the switch to the portal, then crosses to the door.
+      const c=this.circuit.getContext('2d');
+      c.clearRect(0,0,530,420);
+      c.beginPath();c.moveTo(71,397);c.lineTo(71,281);c.lineTo(71,218);
+      c.lineTo(190,218);c.lineTo(190,162);c.lineTo(315,162);c.lineTo(392,76);c.lineTo(521,76);
+      c.lineJoin='round';c.lineWidth=3;c.strokeStyle='#0b324ab8';c.stroke();
+      if(s.power>0){
+        c.save();c.setLineDash([1+820*s.power,1000]);
+        c.strokeStyle='#c9fbff';c.shadowBlur=12;c.shadowColor='#49cfff';c.stroke();c.stroke();c.restore();
+      }
+      this.circuitNode.material.map.needsUpdate=true;
+    }
+    illuminate(t,s){
+      this.drawCircuit(s);
+      const glow=s.power*(.84+.12*Math.sin(4*t));
+      this.portal.material.opacity=.19+glow*.81;
+      this.powerGlow.material.opacity=glow;
+      this.powerGlow.position.y=-(s.transfer?s.hero.y-48:537);
+      this.powerGlow.position.x=s.transfer?s.hero.x:672;
+      const fade=s.transfer?.fade??0;
+      this.portalFlash.visible=fade>0;
+      if(this.portalFlash.visible){
+        this.portalFlash.position.set(s.hero.x,48-s.hero.y,16);
+        this.portalFlash.material.opacity=fade;
+        this.portalFlash.scale.set(.6+.4*fade,.85+.15*fade,1);
+      }
+      const open=V.smooth((s.power-.62)/.38);
+      this.gate.position.y=-240+open*132;
+      this.gate.material.opacity=1-open;this.gate.visible=open<1;
+      this.button.position.y=-this.button.userData.y-s.pressure*8;
+      this.button.scale.y=1-.32*s.pressure;
+      this.button.material.color.setHex(s.gateOpen?0x66ecff:s.pressure>0?0xffcc78:0xffffff);
+      this.box.position.x=s.boxX;this.box.position.y=-this.box.userData.y+6*s.pressure;
+    }
+    scenic(t,s){
+      const region=this.regions[s.room];
+      region.drifts.forEach(node=>{
+        node.position.x=node.userData.x+Math.sin(t*.32)*32;
+        node.position.y=-node.userData.y+Math.sin(t*.84)*8;
+        node.rotation.z=Math.sin(t*.56)*.048;
+      });
+      region.rotors.forEach((node,i)=>{node.rotation.z=t*(i===0?.91:-.76);});
+      region.vines.forEach((node,i)=>{
+        const index = s.room==='summit' ? i+4 : i;
+        const angle=Math.sin(t*(1.05+index*.06)+index*.66)*.046;
+        node.rotation.z=angle;node.position.x=node.userData.x+Math.sin(angle)*node.userData.h/2;
+      });
+      region.lights.forEach(lamp=>{
+        lamp.material.opacity=.11+.055*Math.sin(t*6+(s.room==='cave'?2:s.room==='summit'?1:0))+.035*Math.sin(t*11);
+      });
+      for(const node of region.flows){
+        const f=(t*.95)%1;
+        node.position.y=-node.userData.y-13*f;node.material.opacity=.52*Math.sin(f*Math.PI);
+      }
+      this.gems.forEach((gem,i)=>{
+        if (V.crystals[i].room !== s.room) return;
+        gem.visible=!s.collected.has(i);
+        gem.position.y=-(V.crystals[i].y+Math.sin(t*2.4+i*.65)*4);
+        gem.scale.x=.82+.18*Math.abs(Math.sin(t*1.4+i*.8));
+        gem.material.opacity=.92+.08*Math.sin(t*4+i);
+      });
+      if (s.room==='forest') return this.animateForest(t,s);
+      const node = s.room==='cave' ? this.mushroom : this.spring;
+      const squash=s.springCompression;
+      node.scale.y=1-.32*squash;
+      node.position.y=-node.userData.y-.16*squash*node.userData.h;
+      if (s.room==='cave') this.illuminate(t,s);
+      else this.animateSummit(t,s);
+    }
+    animateForest(t,s){
+      this.rings.forEach((r,i)=>{
+        const f=(t*.41+i/6)%1;
+        r.position.x=318+f*56+Math.sin(f*6+t)*5;r.position.y=-(88-f*92);
+        r.scale.set(12+f*63,6+f*36,1);r.rotation.z=.1+f*.23;
+        r.material.opacity=Math.sin(f*Math.PI)*.60;
+      });
+      this.water.position.x=this.water.userData.x+Math.sin(t*1.4)*5;
+      this.water.material.opacity=.66;
+      const {lift,cart}=s.platforms;
+      this.lift.position.y=-lift.y-19.4;this.strap.position.y=-lift.y+34;
+      const length=lift.y-65-240;
+      this.cord.scale.y=length/this.cord.userData.h;this.cord.position.y=-240-length/2;
+      this.cart.position.x=cart.x;
+      this.crate.visible=!s.crateBroken;
+      const m=s.monster;
+      this.monster.visible=m.alive;this.monster.position.x=m.x;
+      this.monster.position.y=-(m.y-26-Math.abs(Math.sin(t*7))*2);
+      this.monster.scale.x=-m.direction;this.monster.material.opacity=m.flash>0?.54:1;
+      this.merchant.position.y=-(460+Math.sin(t*2.15)*1.6);
+      this.coinNodes.forEach((node,i)=>{
+        const coin=s.coinDrops[i];node.visible=Boolean(coin&&!coin.taken);
+        if(node.visible){node.position.x=coin.x;node.position.y=-(coin.y+Math.sin(t*5+i)*2);node.scale.x=.45+.55*Math.abs(Math.sin(t*3+i));}
+      });
+    }
+    animateSummit(t,s){
+      this.pool.position.x=700+Math.sin(t*1.6)*4;
+      this.raft.position.x=s.platforms.raft.x;
+      const age=s.balloonAge||0;
+      this.yellow.visible=age<3;this.yellow.position.y=-this.yellow.userData.y+age*185;
+      this.yellow.position.x=this.yellow.userData.x+Math.sin(t*1.9)*(2+age*10);
+      this.yellow.rotation.z=Math.sin(t*2)*.055;
+      this.flag.scale.x=.94+.06*Math.sin(t*3.4);
+      this.flag.position.x=1187+this.flag.scale.x*(this.flag.userData.x-1187);
+      this.flag.rotation.z=.046*Math.sin(3*t);this.flag.position.y=-this.flag.userData.y+1.9*Math.sin(3*t);
+    }
+    actor(p,imgs,state){
+      // Idle bones and the sword trail move continuously even within one atlas cell.
+      const cell = state.clip && state.clip!=='attack' ? V.atlasCell(state) : null;
+      if (cell===null || cell!==this.lastCell || state.clip!==this.lastClip || state.facing!==this.lastFacing) {
+        this.lastCell=cell; this.lastClip=state.clip; this.lastFacing=state.facing;
+        const context=this.heroCanvas.getContext('2d');context.clearRect(0,0,368,326);
+        V.paintRig(context,imgs,V.pose(state),184,251,2,state.facing,state);
+        this.hero.material.map.needsUpdate=true;
+      }
+      this.hero.position.x=p.x;
+      this.hero.position.y=-(p.y-44);
+      this.hero.material.opacity=(p.blink ? .55 : 1)*state.opacity;
+      this.shadow.position.x=p.x;
+      this.shadow.position.y=-p.shadowY;
+      this.shadow.material.opacity=clamp(1-(p.shadowY-p.y)/175,0,1)*.85*state.opacity;
+      this.shadow.scale.x=clamp(1-(p.shadowY-p.y)/350,.55,1);
+      this.dust.visible=state.dust.length>0;
+      if(this.dust.visible){
+        const ctx=this.dustCanvas.getContext('2d');
+        ctx.clearRect(0,0,640,360);
+        V.paintDust(ctx,state.dust,state.dustTime,320-p.x*2,230-p.y*2,2);
+        this.dust.position.set(p.x,-p.y+25,14);
+        this.dust.material.map.needsUpdate=true;
+      }
+    }
+    dispose(){
+      for (const tex of this.textures.values()) tex.dispose();
+      for (const plane of this.planes.values()) plane.dispose();
+      const materials = new Set();
+      this.scene.traverse(node => {if (node.material) materials.add(node.material);});
+      for (const material of materials) material.dispose();
+      this.renderer.dispose();
+      this.renderer.domElement.remove();
+    }
+    setCamera(cx,cy,halfW,halfH){
+      this.camera.left=-halfW;this.camera.right=halfW;this.camera.top=halfH;this.camera.bottom=-halfH;
+      this.camera.position.set(cx,-cy,100);this.camera.updateProjectionMatrix();
+    }
+    render(x,y,height,room='forest',frameAspect){
+      const {clientWidth:w,clientHeight:h}=this.host;
+      if(!w||!h)return;
+      if(this.size.w!==w||this.size.h!==h){
+        this.size={w,h};this.renderer.setSize(w,h,false);
+      }
+      const bounds=V.rooms[room];
+      const aspect=frameAspect??w/h;
+      const halfH=Math.min(height,bounds.h,bounds.w/aspect)/2,halfW=halfH*aspect;
+      const cx=clamp(x,halfW,bounds.w-halfW),cy=clamp(y,halfH,bounds.h-halfH);
+      // Ease from the original village grading to the two new paintings as the hoist passes.
+      const village=room==='forest'?1-V.smooth((cx-590)/530):0;
+      this.renderer.domElement.style.filter=village>0?
+        `saturate(${1-.31*village}) contrast(${1-.09*village}) brightness(${1-.01*village}) blur(${.36*village}px)`:'none';
+      if (this.visibleRoom !== room) {
+        if (this.visibleRoom) this.regions[this.visibleRoom].group.visible=false;
+        this.regions[room].group.visible=true;
+        this.visibleRoom=room;
+      }
+      const {layers}=this.regions[room];
+      for(const {id,speed} of layerInfo){
+        const group=layers[id];
+        // The edge of the back plate must always extend beyond the view. Stay inside the cave's padded seams.
+        const offset=(cx-bounds.w/2)*(1-speed);
+        group.position.x=room==='cave'?clamp(offset,-3,3):id==='leaves'?clamp(offset,-5,5):offset;
+      }
+      const width=Math.min(w,Math.round(h*aspect));
+      const heightPx=Math.min(h,Math.round(w/aspect));
+      const inset=width<w||heightPx<h;
+      if(inset){
+        // Extend only the existing sky or rock backdrop beyond the playable frame.
+        const backH=Math.min(bounds.h,bounds.w*h/w)/2;
+        this.setCamera(bounds.w/2,bounds.h/2,backH*w/h,backH);
+        this.renderer.render(layers.sky,this.camera);
+        const left=Math.floor((w-width)/2),bottom=Math.floor((h-heightPx)/2);
+        this.renderer.setViewport(left,bottom,width,heightPx);
+        this.renderer.setScissor(left,bottom,width,heightPx);
+        this.renderer.setScissorTest(true);
+      }
+      this.setCamera(cx,cy,halfW,halfH);
+      this.renderer.render(this.scene,this.camera);
+      V.assets.stats.textures = this.renderer.info.memory.textures;
+      V.assets.stats.drawCalls = this.renderer.info.render.calls;
+      if(inset){
+        this.renderer.setScissorTest(false);
+        this.renderer.setViewport(0,0,w,h);
+      }
+    }
+  }
+  Object.assign(V,{SceneView,layerInfo});
+})();
+
+</script>
+<script>
+'use strict';
+(() => {
+  const V=Valley,{clamp,lerp,zone,rooms,ground,ax,ay}=V;
+  const xy=(s,x)=>lerp(s.y,s.y2,clamp((x-s.x1)/(s.x2-s.x1),0,1));
+  const has=(s,x)=>x>=s.x1-7&&x<=s.x2+7;
+  const approach=(value,goal,delta)=>value<goal?Math.min(value+delta,goal):Math.max(value-delta,goal);
+  // Same body width as the push contact (67 minus the box half-width of 46).
+  const bodyHalfWidth=21,bodyHeight=88;
+  const runMix=vx=>clamp((Math.abs(vx)-149)/100,0,1);
+  function footstepX(fast,gait){
+    if(!fast)return 13;
+    return Math.floor(gait*2)%2===0?4:11;
+  }
+  const dustStyle={
+    walk:{count:3,size:4.0,spread:12,life:.29,lift:7,alpha:.59},
+    run:{count:7,size:10.0,spread:31,life:.46,lift:17,alpha:.87},
+    launch:{count:10,size:11.6,spread:36,life:.52,lift:19,alpha:.92},
+    land:{count:9,size:10.4,spread:32,life:.49,lift:17,alpha:.88}
+  };
+  function makeDust(kind,x,y,facing,at,seed=1){
+    const style=dustStyle[kind];
+    const random=()=>{
+      seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+      return seed/4294967296;
+    };
+    return Array.from({length:style.count},(_,i)=>{
+      const sway=kind==='land'&&i%3===0?facing:-facing;
+      return {
+        x:x+(random()-.5)*style.size*1.45,
+        y:y-2-random()*style.size*.47,
+        dx:sway*style.spread*(.29+random()*.84),
+        up:style.lift*(.30+random()*.76),
+        life:style.life*(.67+random()*.41),
+        size:style.size*(.48+random()*.62),
+        alpha:style.alpha*(.65+random()*.35),
+        at:at+random()*.035
+      };
+    });
+  }
+  function position(x,y,ground){
+    return {x,y,ground,vx:0,vy:0,age:0,jumpSpeed:429,facing:1,land:1,slash:1,
+      gait:0,pace:0,coyote:0,jumpBuffer:0,blink:false,shadowY:y,attackFacing:1,jumping:false};
+  }
+  class Level {
+    constructor(callbacks={}){
+      this.emit=callbacks.emit||(()=>{});
+      this.prepareRoom=callbacks.prepareRoom;
+      this.reset();
+    }
+    reset(){
+      this.time=0;this.room='forest';this.hero=position(288,483,'slope');
+      this.platforms=V.platforms();
+      this.boxX=529;this.pressure=0;this.power=0;this.springAge=2;this.bounce=null;
+      this.transfer=null;this.balloonAge=null;
+      this.collected=new Set();this.coinDrops=[];this.coins=0;this.hearts=3;
+      this.node=0;this.checkpoint={x:288,y:483,ground:'slope',room:'forest',name:'商店'};
+      this.crateBroken=false;this.gateOpen=false;this.activePassage=null;this.spawnSerial=0;
+      this.cameThroughCave=false;this.done=false;this.failed=false;this.transition=null;this.cooldown=0;
+      this.monster={x:ax(831),y:ay(783),direction:1,alive:true,flash:0,hp:2};
+      this.held=new Set();this.pressed=new Set();
+      this.taught=new Set();this.visited=new Set();
+      this.dust=[];this.dustSequence=0;
+    }
+    input(key,down){
+      if(down){
+        // Remember held directions across a fade, but never queue actions during transit.
+        if(!this.transition&&!this.transfer&&!this.held.has(key))this.pressed.add(key);
+        this.held.add(key);
+      }
+      else this.held.delete(key);
+    }
+    release(){this.held.clear();this.pressed.clear();}
+    get running(){return this.held.has('ShiftLeft')||this.held.has('ShiftRight');}
+    get springCompression(){
+      return this.springAge<.115?V.smooth(this.springAge/.115):1-V.smooth((this.springAge-.115)/.16);
+    }
+    get surfaces(){
+      const list=ground[this.room].filter(s=>s.id!=='spare'||!this.crateBroken);
+      if(this.room==='cave')list.push(zone('box',this.boxX-46,this.boxX+46,558-6*this.pressure));
+      for(const id of this.activePlatforms()){
+        const {x,y,half}=this.platforms[id];
+        list.push(zone(id,x-half,x+half,y));
+      }
+      return list;
+    }
+    activePlatforms(){
+      if(this.room==='forest')return ['lift','cart'];
+      return this.room==='summit'?['raft']:[];
+    }
+    note(text,sound){this.emit('note',{text,sound});}
+    advance(node){if(node>this.node){this.node=node;this.emit('node',node);}}
+    setCheckpoint(x,y,ground,room,name){
+      if(this.checkpoint.name===name)return;
+      this.checkpoint={x,y,ground,room,name};
+      this.note('检查点 · '+name,'confirm');
+    }
+    transitionTo(action,text='',midpoint=.27,duration=.60){
+      if(this.transition||this.transfer)return;
+      this.transition={age:0,midpoint,duration,moved:false,action:()=>{this.dust=[];action();}};
+      if(text)this.note(text,'splash');
+    }
+    place(room,x,y,floor){
+      const previous=this.hero;
+      this.room=room;this.hero=position(x,y,floor);this.spawnSerial++;
+      this.hero.gait=previous.gait;
+      this.hero.facing=previous.facing;
+      this.transfer=null;this.bounce=null;this.springAge=2;this.activePassage=null;
+      this.pressed.clear();
+    }
+    respawn(text='回到检查点'){
+      this.transitionTo(()=>{
+        const cp=this.checkpoint;
+        this.place(cp.room,cp.x,cp.y,cp.ground);
+        this.release();
+        if(this.hearts<=0)this.hearts=3;
+        this.cooldown=.85;
+        if(this.room==='cave'&&!this.gateOpen)this.resetBox();
+      },text);
+    }
+    travel(room,x,y,floor,name,node){
+      if (this.transition || this.transfer) return;
+      this.transitionTo(()=>{
+        this.place(room,x,y,floor);this.node=node;
+        this.setCheckpoint(x,y,floor,room,name);
+        if(room==='summit')this.cameThroughCave=true;
+        this.visited.add(room);
+      },'',.22,.44);
+      if (this.prepareRoom) {
+        const change = this.transition;
+        change.waiting = true;
+        change.destination = room;
+        this.prepareRoom(room).then(() => {change.waiting = false;}, error => {
+          if (this.transition !== change) return;
+          this.transition = null;
+          this.release();
+          this.note('场景加载失败，请稍后再试');
+          console.error(error);
+        });
+      }
+    }
+    checkPassages(){
+      if(this.transition||this.transfer||this.done)return;
+      const p=this.hero;
+      const zone=V.passages.find(z=>z.room===this.room&&z.floor===p.ground&&
+        p.x+bodyHalfWidth>z.left&&p.x-bodyHalfWidth<z.right&&
+        p.y>z.top&&p.y-bodyHeight<z.bottom)??null;
+      if(zone===this.activePassage)return;
+      this.activePassage=zone;
+      if(!zone)return;
+      if(zone.room==='forest')this.travel('cave',177,305,'entry','晶洞入口',6);
+      else if(this.gateOpen&&this.power>=1){
+        if(zone.floor==='altar')this.rideEnergy(935,311,'exit');
+        else this.travel('summit',164,645,'shore','瀑布浮岛',7);
+      }
+    }
+    resetBox(){
+      this.boxX=529;this.pressure=0;
+      if(this.hero.ground==='box'||(this.hero.y>548&&Math.abs(this.hero.x-529)<74)){
+        this.hero=position(422,648,'road');
+      }
+    }
+    updatePlatforms(dt){
+      for(const id of this.activePlatforms()){
+        const m=this.platforms[id];
+        m.previous=m[m.axis];
+        m.wait=Math.max(0,m.wait-dt);
+        if(m.wait>0)continue;
+        const end=m.dir>0?m.max:m.min;
+        m[m.axis]=approach(m.previous,end,m.speed*dt);
+        if(m[m.axis]===end){m.dir*=-1;m.wait=id==='cart'?1.8:1.1;}
+        if(this.hero.ground===id)this.hero[m.axis]+=m[m.axis]-m.previous;
+      }
+    }
+    context(){
+      const {x,y,ground:floor}=this.hero;
+      if(this.transfer||this.transition||this.bounce||!floor)return {label:''};
+      if(this.room==='cave'){
+        if(floor==='entry'&&x<202)return {label:'返回断桥',act:()=>this.travel('forest',1900,530,'bank','晶矿入口',5)};
+        if(floor==='exit'&&x>1015&&!this.gateOpen)return {label:'推木箱压住下层的机关'};
+        if(this.gateOpen){
+          if(this.power<1)return {label:'魔法门正在充能'};
+          if((floor==='road'||floor==='box')&&Math.abs(x-672)<188)return {label:'借蓝光升到石台',act:()=>this.rideEnergy(663,457,'altar')};
+          if(floor==='altar'||floor==='exit')return {label:''};
+          return {label:'靠近中央蓝光'};
+        }
+        if(floor==='road'||floor==='box')return {label:'重置木箱',act:()=>{this.resetBox();this.note('木箱已复位','confirm');}};
+        return {label:floor==='wood'||floor==='altar'?'从平台边缘落到下层':'去下层推木箱'};
+      }
+      if(this.room==='summit'){
+        if(floor==='shore'&&x<217)return {label:'返回洞穴',act:()=>this.travel('cave',1050,311,'exit','晶洞出口',6)};
+        if(floor==='turn')return {label:'向左上石阶'};
+        if(floor==='returnSteps'||floor==='returnTop')return {label:'向左走到木梯旁，再向右登顶'};
+        if(floor==='terrace')return {label:'向右登上旗台'};
+        if(floor==='raft')return {label:'靠右岸时向右跳下'};
+        if(floor==='island')return {label:'从平台右边跳到第二座浮岛'};
+        if(floor==='shore'&&x<390)return {label:'跳到蘑菇上，或从下方搭车'};
+        return {label:''};
+      }
+      if(floor==='lift')return {label:'向右跳上草台'};
+      if(floor==='cart')return {label:'向右跳下矿车，落到洞口前'};
+      if(floor==='pillar')return {label:'召回矿车',act:()=>{
+        const cart=this.platforms.cart;cart.dir=-1;cart.wait=0;this.note('矿车驶向左站','confirm');
+      }};
+      if(floor==='high')return {label:'助跑，向右跳上吊板'};
+      if(x>638&&x<836&&y>398)return {label:'跳上木箱，或挥剑击碎右边的箱子'};
+      if(x<234&&y>430)return {label:'与商人交谈',dialogue:true,act:()=>{
+        const healed=this.coins>=3&&this.hearts<3;
+        if(healed){this.coins-=3;this.hearts=3;}
+        this.emit('dialogue',healed ? ['收下这瓶药水吧。','花了 3 枚金币，体力已经恢复了。'] :
+          ['小骑士，从木箱跳上草台，就能搭上吊板。','受伤了就来找我，3 枚金币能换一瓶回复体力的药水。']);
+      }};
+      return {label:''};
+    }
+    rideEnergy(x,y,floor){
+      if(this.transfer||this.transition)return;
+      const portal=floor==='exit';
+      this.transfer={x0:this.hero.x,y0:this.hero.y,x,y,floor,portal,age:0,fade:0};
+      this.hero.jumpBuffer=0;
+      this.hero.ground=null;this.hero.vx=0;this.hero.jumping=true;
+      this.emit('sound','gate');
+    }
+    updateEnergy(dt){
+      const ride=this.transfer,p=this.hero;
+      ride.age+=dt;
+      const f=clamp(ride.age/(ride.portal ? .80 : .94),0,1);
+      if(ride.portal){
+        // Fade in place at both ends. Only the light travels across the gap.
+        ride.fade=V.smooth(Math.min(f,1-f)/.25);
+        const travel=V.smooth((f-.25)/.50);
+        p.x=lerp(ride.x0,ride.x,travel);
+        p.y=lerp(ride.y0,ride.y,travel);
+        p.shadowY=p.y;
+      }else{
+        p.x=lerp(ride.x0,ride.x,V.smooth(f));
+        p.y=lerp(ride.y0,ride.y,V.smooth(f))-68*Math.sin(Math.PI*f);
+        p.vy=lerp(-425,425,f);p.shadowY=p.y+160;
+      }
+      if(f===1){
+        p.vy=0;p.ground=ride.floor;p.land=0;p.jumping=false;p.shadowY=p.y;
+        this.transfer=null;this.dustAt('land',p.x,p.y,1);
+      }
+    }
+    updatePuzzle(dt){
+      if(this.room!=='cave')return;
+      if(!this.gateOpen){
+        const aligned=Math.abs(this.boxX-672)<4;
+        this.pressure=approach(this.pressure,aligned?1:0,dt*3.5);
+        if(this.pressure===1){
+          this.gateOpen=true;this.boxX=672;this.note('压板已接通','gate');
+        }
+      }else if(this.power<1){
+        this.power=Math.min(1,this.power+dt*.85);
+        if(this.power===1)this.note('石门已开启，借蓝光登上石台','chime');
+      }
+    }
+    pushBox(p,oldX,dt){
+      if(this.room!=='cave'||p.y<=560-6*this.pressure||p.ground==='box')return;
+      const side=oldX<this.boxX?-1:1;
+      if((p.x-this.boxX)*side>=67)return;
+      if(!this.gateOpen&&p.ground==='road'){
+        const target=clamp(p.x-side*67,359,934);
+        this.boxX=approach(this.boxX,target,88*dt);
+        if(Math.abs(this.boxX-672)<4)this.boxX=672;
+      }
+      p.x=this.boxX+side*67;p.vx=(p.x-oldX)/dt;
+    }
+    breakCrate(){
+      if(this.crateBroken)return;
+      this.crateBroken=true;
+      this.coinDrops=Array.from({length:5},(_,i)=>({
+        x:768+i*16,y:457-Math.sin(i*Math.PI/4)*32,taken:false
+      }));
+      this.note('木箱碎了 · 金币散落在草径上','hit');
+    }
+    sword(){
+      const p=this.hero;
+      if(this.room==='forest'){
+        const front=(x,range)=>Math.abs(x-p.x)<range&&(x-p.x)*p.attackFacing>-20;
+        if(!this.crateBroken&&front(800,80)&&Math.abs(p.y-505)<61)this.breakCrate();
+        const m=this.monster;
+        if(m.alive&&front(m.x,94)&&Math.abs(p.y-m.y)<70){
+          m.hp--;m.flash=.37;
+          if(m.hp<=0){
+            m.alive=false;this.coins+=3;this.note('击退巡逻怪 · 金币 +3','chime');
+          }else this.note('击中巡逻怪','hit');
+        }
+      }
+      this.emit('sound','swing');
+    }
+    dustAt(kind,x,y,facing){
+      this.dust.push(...makeDust(kind,x,y,facing,this.time,++this.dustSequence));
+    }
+    move(dt){
+      const p=this.hero;
+      const down=(...keys)=>keys.some(k=>this.held.has(k));
+      const press=(...keys)=>keys.some(k=>this.pressed.has(k));
+      const direction=Number(down('ArrowRight','KeyD'))-Number(down('ArrowLeft','KeyA'));
+      if(press('Enter','Context')){
+        const interaction=this.context();
+        interaction.act?.();
+        if(interaction.dialogue){p.jumpBuffer=0;return;}
+      }
+      if(this.transition||this.transfer||p!==this.hero)return;
+      if(press('Space','KeyW'))p.jumpBuffer=.135;
+      p.jumpBuffer=Math.max(0,p.jumpBuffer-dt);
+      p.coyote=p.ground ? .105 : Math.max(0,p.coyote-dt);
+      const activeGround=p.ground;
+      if(press('KeyX')&&p.slash>=1){p.slash=0;p.attackFacing=direction||p.facing;}
+      const beforeSlash=p.slash;
+      p.slash=Math.min(1,p.slash+dt/V.attackDuration);
+      if(beforeSlash<V.strikePhase&&p.slash>=V.strikePhase)this.sword();
+      p.land=Math.min(1,p.land+dt/.27);
+      if(this.bounce){
+        p.vx=0;p.jumpBuffer=0;
+        if(this.springAge<.115){
+          p.y=this.bounce.y+this.bounce.height*.32*this.springCompression;
+          p.shadowY=p.y;
+          return;
+        }
+        p.jumpSpeed=this.bounce.speed;p.vy=-p.jumpSpeed;p.ground=null;p.coyote=0;
+        p.jumping=true;p.age=0;p.land=1;this.bounce=null;
+        this.dustAt('launch',p.x,p.y,p.facing);this.emit('sound','jump');
+      }
+      const limit=this.running?251:148;
+      p.vx=approach(p.vx,direction*limit,dt*(direction?(p.ground?1420:940):1900));
+      if(direction)p.facing=direction;
+      if(p.jumpBuffer&&p.coyote){
+        this.dustAt('launch',p.x-8*p.facing,p.y,p.facing);
+        p.jumpSpeed=this.running?449:425;
+        p.vy=-p.jumpSpeed;p.ground=null;p.coyote=0;p.jumpBuffer=0;p.age=0;p.land=1;p.jumping=true;
+        this.emit('sound','jump');
+      }
+      const oldX=p.x,oldY=p.y;
+      p.x=clamp(p.x+p.vx*dt,20,rooms[this.room].w-19);
+      this.pushBox(p,oldX,dt);
+      if(this.room==='cave'&&p.y<362&&this.power<1&&p.x>1056){p.x=1056;p.vx=0;}
+      const surfaces=this.surfaces;
+      const origin=surfaces.find(q=>q.id===p.ground);
+      if(origin&&p.x>=origin.x1&&p.x<=origin.x2){
+        p.y=xy(origin,p.x);p.vy=0;
+      }else if(origin?.walk){
+        // At the two switchbacks, select a flight by the landing just traversed.
+        const choices=surfaces.filter(s=>s.walk&&p.x>=s.x1&&p.x<=s.x2&&Math.abs(xy(s,p.x)-oldY)<10);
+        const preferred={turn:'returnSteps',returnTop:'terrace',terrace:'lastSteps'};
+        const next=choices.find(s=>s.id===preferred[origin.id])||choices[0];
+        if(next){p.ground=next.id;p.y=xy(next,p.x);p.vy=0;}
+        else if(has(origin,p.x))p.y=xy(origin,p.x);
+        else p.ground=null;
+      }else if(!origin||!has(origin,p.x))p.ground=null;
+      if(!p.ground){
+        p.age+=dt;p.vy=Math.min(820,p.vy+916*dt);
+        p.y+=p.vy*dt;
+        if(p.vy<0&&this.room==='forest'&&!this.crateBroken&&p.x>790&&p.x<836&&oldY>=505&&p.y<505)this.breakCrate();
+        if(p.vy>=0){
+          const landing=surfaces.filter(s=>has(s,p.x)&&oldY<=(s.id==='lift'?this.platforms.lift.previous:xy(s,p.x))+1.2&&p.y>=xy(s,p.x))
+            .sort((a,b)=>xy(a,p.x)-xy(b,p.x))[0];
+          if(landing){
+            if(p.vy>130&&!activeGround){
+              p.land=0;this.emit('sound','land');
+              this.dustAt('land',p.x,xy(landing,p.x),p.facing);
+            }
+            p.y=xy(landing,p.x);p.vy=0;p.ground=landing.id;p.age=0;p.jumping=false;
+            if(landing.id==='spring'||landing.id==='mushroom'){
+              this.springAge=0;this.bounce={speed:landing.id==='spring'?605:604,y:p.y,height:landing.id==='spring'?94:53};
+            }
+          }
+        }
+      }
+      const fast=Math.abs(p.vx)>174;
+      const beforeStep=Math.floor(p.gait*2);
+      p.gait+=Math.abs(p.x-oldX)/lerp(70,101,runMix(p.vx));
+      if(activeGround&&p.ground&&p.land>.42&&Math.abs(p.vx)>24&&Math.floor(p.gait*2)>beforeStep){
+        const contact=footstepX(fast,p.gait);
+        this.dustAt(fast?'run':'walk',p.x+contact*p.facing,p.y,p.facing);
+      }
+      p.pace=approach(p.pace,clamp(Math.abs(p.vx)/limit,0,1),dt*7);
+      const below=surfaces.map(s=>has(s,p.x)?xy(s,p.x):Infinity).filter(y=>y>=p.y-1.2);
+      p.shadowY=Math.min(rooms[this.room].fall,...below);
+      p.blink=this.cooldown>.15&&Math.floor(this.cooldown*14)%2===0;
+    }
+    progress(dt){
+      const p=this.hero;
+      if(p.y>rooms[this.room].fall){this.respawn('落水 · 返回'+this.checkpoint.name);return;}
+      if(this.room==='forest'){
+        if(p.x>=650)this.advance(1);
+        if(p.ground==='high'){this.advance(2);this.setCheckpoint(768,325,'high','forest','水晶高台');}
+        if(p.ground==='lift')this.advance(3);
+        if(p.ground==='pillar'||p.ground==='cart')this.advance(4);
+        if(p.ground==='bank'&&p.x>1695){this.advance(5);this.setCheckpoint(1800,530,'bank','forest','晶矿入口');}
+        const m=this.monster;
+        if(m.alive){
+          m.x+=m.direction*55*dt;
+          if(m.x<ax(670)||m.x>ax(1020))m.direction*=-1;
+          m.flash=Math.max(0,m.flash-dt);
+          if(this.cooldown<=0&&Math.abs(p.x-m.x)<36&&Math.abs(p.y-m.y)<31){
+            this.cooldown=1.1;this.hearts--;
+            p.vx=(p.x<m.x?-1:1)*175;p.vy=-220;p.ground=null;p.age=0;p.jumping=false;
+            this.emit('sound','hit');
+            if(this.hearts<=0){
+              this.failed=true;this.release();this.emit('fail');return;
+            }
+          }
+        }
+        for(const coin of this.coinDrops){
+          if(!coin.taken&&Math.abs(coin.x-p.x)<24&&Math.abs(coin.y-(p.y-38))<46){
+            coin.taken=true;this.coins++;this.emit('sound','chime');
+          }
+        }
+      }else if(this.room==='summit'){
+        if(this.balloonAge===null&&Math.abs(p.x-1247)<42&&p.y>=372&&p.y<=504){
+          this.balloonAge=0;this.emit('sound','chime');
+        }
+        if(p.x>925&&p.ground){this.advance(8);this.visited.add('flag');}
+        if(this.gateOpen&&this.cameThroughCave&&Math.abs(p.x-1184)<31&&p.y>=137&&p.y<=225){
+          this.done=true;this.emit('win',{gems:this.collected.size,coins:this.coins,time:this.time});
+        }
+      }
+      for(const jewel of V.crystals){
+        if(jewel.room!==this.room||this.collected.has(jewel.id))continue;
+        if(Math.abs(jewel.x-p.x)<31&&Math.abs(jewel.y-(p.y-44))<49){
+          this.collected.add(jewel.id);this.emit('sound','chime');
+        }
+      }
+    }
+    retry(){
+      if(!this.failed)return;
+      this.failed=false;
+      this.respawn();
+    }
+    update(dt){
+      if(this.failed||this.done)return;
+      this.time+=dt;
+      while(this.dust.length&&this.time-this.dust[0].at>.60)this.dust.shift();
+      if(this.transition){
+        const change=this.transition;change.age+=dt;
+        if (change.waiting && change.age >= change.midpoint) {
+          change.age = change.midpoint;
+          this.pressed.clear();
+          return;
+        }
+        if(change.age>=change.midpoint&&!change.moved){change.action();change.moved=true;}
+        if(change.age>=change.duration){
+          this.transition=null;
+          if (change.destination) this.emit('arrived',change.destination);
+        }
+        this.pressed.clear();return;
+      }
+      if(!this.transfer&&this.pressed.has('KeyR')){this.respawn();this.pressed.clear();return;}
+      this.cooldown=Math.max(0,this.cooldown-dt);
+      this.springAge+=dt;
+      if(this.balloonAge!==null)this.balloonAge+=dt;
+      this.updatePlatforms(dt);
+      if(this.transfer)this.updateEnergy(dt);else this.move(dt);
+      this.updatePuzzle(dt);
+      if(!this.transition)this.progress(dt);
+      this.checkPassages();
+      this.pressed.clear();
+    }
+    motion(t){
+      const p=this.hero;
+      const attacking=p.slash<1;
+      const facing=attacking?p.attackFacing:Math.abs(p.vx)>22?Math.sign(p.vx):p.facing;
+      const airborne=p.jumping ? clamp((p.vy+p.jumpSpeed)/(p.jumpSpeed*2),0,1) : lerp(.70,1,clamp(p.age/.40,0,1));
+      const jump=(p.ground||this.transfer?.portal) ? null : airborne;
+      let clip=null;
+      if(attacking)clip='attack';
+      else if(jump!==null||p.land<1)clip='jump';
+      else if(Math.abs(p.vx)>174)clip='run';
+      else if(Math.abs(p.vx)>8)clip='walk';
+      return {time:t,gait:p.gait,pace:p.pace,runMix:runMix(p.vx),facing,dust:this.dust,dustTime:this.time,
+        jump,land:p.land,slash:p.slash,clip,opacity:1-(this.transfer?.fade??0)};
+    }
+  }
+  Object.assign(V,{Level,makeDust,footstepX});
+})();
+
+</script>
+<script>
+'use strict';
+(() => {
+  const V = Valley;
+  const key = 'windmill-valley.checkpoint.v1';
+  // Only the existing safe standing points can be restored. The flag has no spawn.
+  const points = [
+    ['forest','slope',288,483,'商店',0], ['forest','high',768,325,'水晶高台',2],
+    ['forest','bank',1800,530,'晶矿入口',5], ['forest','bank',1900,530,'晶矿入口',5],
+    ['cave','entry',177,305,'晶洞入口',6], ['cave','exit',1050,311,'晶洞出口',6],
+    ['summit','shore',164,645,'瀑布浮岛',7]
+  ].map(([room,ground,x,y,name,node]) => ({room,ground,x,y,name,node}));
+  const inRange = (n, min, max) => Number.isFinite(n) && n >= min && n <= max;
+  function read() {
+    try {
+      const data = JSON.parse(localStorage.getItem(key));
+      if (!data || data.version !== 1 || !Number.isInteger(data.point) || !points[data.point]) return;
+      if (!Number.isInteger(data.hearts) || !inRange(data.hearts,0,3) ||
+          !Number.isInteger(data.coins) || data.coins < 0 || !inRange(data.time,0,Number.MAX_VALUE) ||
+          !inRange(data.boxX,359,934) || !inRange(data.power,0,1) || !inRange(data.pressure,0,1) ||
+          !inRange(data.monster.hp,0,2) || !Number.isFinite(data.monster.x) ||
+          ![data.visited,data.taught,data.collected,data.coinDrops].every(Array.isArray) ||
+          !data.collected.every(id => Number.isInteger(id) && V.crystals[id]) ||
+          !data.coinDrops.every(coin => Number.isFinite(coin.x) && Number.isFinite(coin.y))) return;
+      if (![data.cameThroughCave,data.gateOpen,data.crateBroken,data.done,data.monster.alive].every(value => typeof value === 'boolean') ||
+          ![-1,1].includes(data.monster.direction) || !Number.isFinite(data.monster.y) ||
+          !Number.isFinite(data.monster.flash) || (data.balloonAge !== null && !Number.isFinite(data.balloonAge)) ||
+          new Set(data.collected).size !== data.collected.length) return;
+      if ((data.cameThroughCave || data.point >= 5) && (!data.gateOpen || data.power < 1)) return;
+      if (data.point === 6 && !data.cameThroughCave) return;
+      if (data.point >= 4 && !data.visited.includes('cave')) return;
+      return data;
+    } catch { return; }
+  }
+  class Checkpoints {
+    constructor() { this.saved = read(); }
+    save(level) {
+      const cp = level.checkpoint;
+      const point = points.findIndex(p => p.room === cp.room && p.ground === cp.ground && p.x === cp.x);
+      if (point < 0) return;
+      const {time,coins,hearts,crateBroken,boxX,pressure,power,gateOpen,cameThroughCave,balloonAge,done} = level;
+      this.saved = {
+        version:1, point, time, coins, hearts, crateBroken, boxX, pressure, power, gateOpen,
+        cameThroughCave, balloonAge, done, facing:level.hero.facing, monster:{...level.monster},
+        collected:[...level.collected], coinDrops:level.coinDrops.map(coin => ({...coin})),
+        taught:[...level.taught], visited:[...level.visited]
+      };
+      try { localStorage.setItem(key, JSON.stringify(this.saved)); }
+      catch { /* File viewers may only allow an in-memory checkpoint. */ }
+    }
+    unlocked(index) {
+      if (index === 0) return true;
+      const s = this.saved;
+      if (!s?.visited.includes('cave')) return false;
+      if (index === 1) return true;
+      return index === 2 && s.cameThroughCave && s.gateOpen && s.power === 1;
+    }
+    destination(chapter) {
+      if (!this.saved || (chapter !== undefined && !this.unlocked(chapter))) return;
+      return points[chapter === undefined ? this.saved.point : [0,4,6][chapter]];
+    }
+    restore(level, chapter) {
+      const s = this.saved;
+      const cp = this.destination(chapter);
+      if (!cp) return false;
+      level.reset();
+      for (const name of ['time','coins','hearts','crateBroken','boxX','pressure','power','gateOpen','cameThroughCave','balloonAge']) {
+        level[name] = s[name];
+      }
+      level.monster = {...s.monster};
+      level.coinDrops = s.coinDrops.map(coin => ({...coin}));
+      for (const name of ['collected','visited','taught']) level[name] = new Set(s[name]);
+      level.node = cp.node;
+      level.checkpoint = {...cp};
+      level.place(cp.room,cp.x,cp.y,cp.ground);
+      level.hero.facing = chapter === undefined && s.facing === -1 ? -1 : 1;
+      if (s.hearts === 0) { level.failed = true; level.retry(); }
+      return true;
+    }
+  }
+  V.Checkpoints = Checkpoints;
+})();
+
+</script>
+<script>
+'use strict';
+(() => {
+  const V = Valley;
+  const uiFile = name => 'ui-' + name + '.png';
+  function picture(file, css = '') {
+    return `<img class="${css}" alt="" draggable="false" data-art="${file}">`;
+  }
+  const art = (name, css) => picture(uiFile(name), css);
+  function bind(host) {
+    const ready = Promise.all([...host.querySelectorAll('[data-art]')].map(async img => {
+      const asset = await V.image(img.dataset.art);
+      img.src = asset.src;
+      await img.decode();
+    }));
+    // Synchronous screen changes can replace these elements before decoding finishes.
+    ready.catch(error => { if (host.isConnected) console.warn(error); });
+    return ready;
+  }
+  function mount(host, html) {
+    host.innerHTML = html;
+    return bind(host);
+  }
+  const cssArt = new Set(['wood','dialogue','paper','rail','post','note','fibre','boards']);
+  async function loadUIAssets(key, priority = 0) {
+    const loaded = await V.assets.group(key, priority);
+    for (const name of cssArt) {
+      const image = loaded[uiFile(name)];
+      if (image) document.documentElement.style.setProperty('--' + name, `url("${image.src}")`);
+    }
+  }
+  function WoodenButton(action, text, css = '') {
+    return `<button type="button" class="wood ${css}" data-do="${action}">${text}</button>`;
+  }
+  function IconButton(action, name, label, content = '') {
+    return `<button type="button" class="icon ${action}" data-do="${action}" aria-label="${label}" title="${label}">${art(name)}${content}</button>`;
+  }
+  function ParchmentBanner(title, name = 'banner') {
+    return `<h2 class="banner ${name}">${art(name)}<span>${title}</span></h2>`;
+  }
+  function Curtain(side) { return art(side,'curtain ' + side); }
+  function TheatreFrame(title, content, type = 'menu') {
+    const banner = type === 'menu' ? 'banner' : type;
+    return `<section class="theatre ${type}" role="dialog" aria-label="${title}">
+      <div class="backdrop"></div>
+      ${type==='victory' ? art('flag','goal-prop') + picture('c-flowers.png','footlights') : ''}
+      <div class="post left"></div><div class="post right"></div>
+      <div class="rail top"></div><div class="rail bottom"></div>
+      <div class="drapes">${Curtain('left')}${Curtain('right')}</div>
+      ${art('cap','cap left')}${art('cap','cap right')}
+      ${ParchmentBanner(title, banner)}<div class="performance">${content}</div>
+    </section>`;
+  }
+  function ResourceCounter(kind, value) {
+    return `<span class="counter ${kind}" aria-label="${kind === 'coin' ? '金币' : '水晶'}">${art(kind)}<b>${value}</b></span>`;
+  }
+  function HeartIndicator(count) {
+    return `<div class="hearts" aria-label="体力 ${count} / 3">${[0,1,2].map(i => art('heart',i<count?'':'spent')).join('')}</div>`;
+  }
+  function StarRating(lit, decorative = false) {
+    return `<span class="stars" ${decorative?'aria-hidden="true"':`aria-label="${lit?'已完成':'待完成'}"`}>${art(lit?'star':'dim-star')}</span>`;
+  }
+  const chapters = [
+    {name:'树屋', icon:'house', scene:'village'}, {name:'晶洞', icon:'crystal', scene:'cavern'},
+    {name:'浮岛', icon:'island', scene:'islands'}, {name:'旗台', icon:'flag', scene:'summit'}
+  ];
+  function ChapterBadge(chapter, index, unlocked, complete, selected) {
+    const icon = index === 1 ? picture('a-crystal-1.png','token') : art(chapter.icon,'token');
+    const lit = index === 3 ? complete : unlocked;
+    return `<button type="button" class="badge ${lit?'':'locked'}" data-chapter="${index}"
+      aria-pressed="${selected}" aria-label="${chapter.name}${unlocked?'':index===3?'，查看进度':'，尚未解锁'}">
+      ${art('badge','arch')}${icon}<span class="region">${chapter.name}</span>${StarRating(complete)}</button>`;
+  }
+  function StageSelect(book, current) {
+    const s = book.saved;
+    const complete = [s?.visited.includes('cave'),s?.cameThroughCave,s?.visited.includes('flag'),s?.done];
+    const show = chapters[current];
+    const enter = book.unlocked(current);
+    const caption = current === 3 ? (s?.done?'已抵达终点':s?.visited.includes('flag')?'沿石阶登上旗台':'从浮岛沿石阶登顶') : '尚未解锁';
+    return `<section class="chapters" aria-label="冒险章节">
+      ${IconButton('back','back','返回首页')}${ResourceCounter('crystal',`${s?.collected.length || 0} / ${V.crystals.length}`)}
+      <div class="playhouse">
+        <div class="window">${picture('ui-'+show.scene+'.webp')}</div>
+        ${art('theatre','frame')}<h2>冒险章节</h2>
+        <div class="badges">${chapters.map((chapter,i) => ChapterBadge(chapter,i,book.unlocked(i),!!complete[i],i===current)).join('')}</div>
+        <div class="chapter-action">${enter ? WoodenButton('enter','从'+show.name+'出发','primary') : `<span class="caption">${caption}</span>`}</div>
+      </div>
+    </section>`;
+  }
+  function Landscape() {
+    return `<div class="valley">
+      ${picture('c-sky.webp','plate')}${picture('clouds.webp','clouds')}${picture('c-ridge.png','plate')}
+      ${picture('c-valley.png','plate')}${picture('c-falls.png','falls')}${picture('a-mill-0.png','mill')}
+      ${picture('c-balloon-air.png','airship')}
+    </div>${picture('canopy-v2.webp','canopy')}${art('ledge','ledge')}${picture('c-flowers.png','flowers')}`;
+  }
+  function character() { return '<canvas class="knight" width="510" height="460" aria-hidden="true"></canvas>'; }
+  function Home(resumable) {
+    return `<section class="home">${character()}
+      <h1 class="logo">${art('logo')}<strong aria-label="溪谷风车"><span>溪</span><span>谷</span><span>风</span><span>车</span></strong><small lang="en">WINDMILL VALLEY</small></h1>
+      <div class="choices">${WoodenButton('start','开始冒险')}${resumable?WoodenButton('continue','继续冒险'):''}</div>
+    </section>`;
+  }
+  function HUD() {
+    function touch(code, label) {
+      return `<button data-key="${code}" class="icon">${art('square')}<span>${label}</span></button>`;
+    }
+    return `<div class="resources">${ResourceCounter('crystal','0 / '+V.crystals.length)}${ResourceCounter('coin',0)}${HeartIndicator(3)}</div>
+      <div class="controls">${IconButton('sound','square','开启音效','<span>♫</span>')}${IconButton('pause','pause','暂停')}</div>
+      <div id="tutorial" hidden></div><div id="toast" role="status" hidden></div>
+      <button id="hint" data-do="context" class="wood" hidden></button>
+      <div class="touch"><div>${touch('ArrowLeft','←')}${touch('ArrowRight','→')}${touch('ShiftLeft','跑')}</div>
+      <div>${touch('KeyX','剑')}${touch('Space','跳')}</div></div>`;
+  }
+  function TutorialNote(id, touch) {
+    const notes = {
+      move:['←　→','左右移动'], jump:[touch?'跳':'空格','跳上木箱'],
+      attack:[picture('a-patrol.png')+'　'+(touch?'剑':'X'),'挥剑击退巡逻怪'],
+      box:[picture('b-box.png')+'　→　'+picture('b-button.png'),'把木箱推到压板上'],
+      spring:[picture('c-spring.png')+'　↑','踩蘑菇弹上浮岛']
+    };
+    const [demo, text] = notes[id];
+    return `<div class="note"><strong>${demo}</strong><span>${text}</span></div>`;
+  }
+  function DialogueBox() {
+    return `<button type="button" class="dialogue" data-do="next" aria-label="继续对话" aria-describedby="line">
+      <span class="portrait">${picture('merchant.png','merchant')}${art('portrait','rim')}</span>
+      <b>蘑菇店主</b><span id="line" aria-live="polite"></span></button>`;
+  }
+  function Pause() {
+    return TheatreFrame('休息一下',`<div class="choices">
+      ${WoodenButton('resume','继续冒险','primary')}${WoodenButton('guide','操作指南')}
+      ${WoodenButton('restart','重新开始')}${WoodenButton('home','返回首页')}</div>`);
+  }
+  function Guide(touch) {
+    const rows = touch ? [['← →','移动'],['跑 + 方向','小跑'],['跳 / 剑','跳跃 / 挥剑'],['点木牌','对话或使用机关']] :
+      [['← →  /  A D','移动'],['Shift + 方向','小跑'],['空格 / X','跳跃 / 挥剑'],['回车','对话或使用机关'],['R','回检查点']];
+    return TheatreFrame('操作指南',`<div class="guide">${rows.map(([keys,act])=>`<div><b>${keys}</b><span>${act}</span></div>`).join('')}
+      ${WoodenButton('close','返回')}</div>`);
+  }
+  function Modal(action) {
+    const restart = action==='restart';
+    return TheatreFrame(restart?'重新开始？':'返回首页？', `<div class="confirm">
+      <p>${restart?'本局收集和检查点将清空。':'下次将从最近的检查点继续。'}</p>
+      ${WoodenButton('accept',restart?'重新开始':'返回首页')}${WoodenButton('close','取消','primary')}</div>`);
+  }
+  function Result(level) {
+    const win = level.done;
+    const content = win ? `<div class="score">${ResourceCounter('crystal',level.collected.size+' / '+V.crystals.length)}${ResourceCounter('coin',level.coins)}</div>` :
+      '<p>休息一下，再出发吧。</p>';
+    return TheatreFrame(win?'冒险完成！':'冒险暂时落幕',`${character()}
+      ${win ? `<div class="sparkles" aria-hidden="true">${StarRating(true,true).repeat(4)}</div>` : ''}
+      <div class="result">${content}
+      <div class="choices">${WoodenButton(win?'again':'retry',win?'再玩一次':'再试一次','primary')}${WoodenButton('home','返回首页')}</div></div>`,win?'victory':'defeat');
+  }
+  V.Theatre = {mount,bind,loadUIAssets,Landscape,Home,StageSelect,HUD,TutorialNote,DialogueBox,Pause,Guide,Modal,Result};
+})();
+
+</script>
+<script>
+'use strict';
+(() => {
+  const V = Valley, T = V.Theatre;
+  const $ = id => document.getElementById(id);
+  const stage = $('stage'), screen = $('screen'), hud = $('hud');
+  let loadingScene = $('opening-scene');
+  const openingPart = selector => loadingScene.querySelector(selector);
+  let loadingProgress = openingPart('.opening-progress');
+  let loadingFill = openingPart('.opening-fill');
+  const {assets} = V;
+  let loadingState = 'loading', entering = false;
+  const rooms = new Map();
+  const requested = new Set();
+  let hudReady, rendererReady, firstFramePending = false;
+  screen.inert = true;
+  const touch = matchMedia('(pointer:coarse)').matches;
+  const book = new V.Checkpoints();
+  const ui = {
+    mode:'loading', chapter:0, noAudio:true, scene:null, gameCamera:{}, acc:0,
+    tutorial:null, toastUntil:0, modeTime:0, lastSave:0, confirm:null, dialogue:null
+  };
+  let audio = null, rig = null;
+  const notes={
+    jump:[480,696,.13,'sine'],land:[145,70,.11,'triangle'],chime:[790,1280,.17,'sine'],
+    confirm:[410,610,.24,'sine'],hit:[140,55,.17,'triangle'],splash:[218,45,.30,'sine'],
+    swing:[136,376,.09,'triangle'],gate:[92,47,.52,'triangle'],win:[488,983,.62,'sine']
+  };
+  function sound(key){
+    if(ui.noAudio||!audio||!notes[key])return;
+    const [from,to,length,type]=notes[key];
+    const osc=audio.createOscillator(), amp=audio.createGain(), start=audio.currentTime;
+    osc.type=type;osc.frequency.setValueAtTime(from,start);osc.frequency.exponentialRampToValueAtTime(to,start+length*.86);
+    amp.gain.setValueAtTime(.001,start);amp.gain.exponentialRampToValueAtTime(.065,start+.025);
+    amp.gain.exponentialRampToValueAtTime(.001,start+length);osc.connect(amp);amp.connect(audio.destination);
+    osc.start(start);osc.stop(start+length);
+  }
+
+  const level = new V.Level({prepareRoom(room) {
+    assets.mark('travel-' + room);
+    return prepareRoom(room);
+  }, emit(event, data) {
+    if (event === 'arrived') {
+      assets.mark('arrived-' + data);
+      if (data==='forest' && !assets.limited) background(T.loadUIAssets('dialogue',1));
+    }
+    if (event === 'sound') sound(data);
+    if (event === 'note') {
+      $('toast').textContent = data.text;
+      $('toast').hidden = false;
+      ui.toastUntil = level.time + 1.9;
+      sound(data.sound);
+    }
+    if (event === 'dialogue') {
+      sound('confirm');
+      ui.dialogue = {lines:data, index:0, start:performance.now()};
+      show('dialogue');
+    }
+    if (event === 'win' || event === 'fail') {
+      if (event === 'win') sound('win');
+      book.save(level);
+      show(event);
+    }
+  }});
+  hud.innerHTML = T.HUD();
+  const keys = new Set(['ArrowLeft','ArrowRight','KeyA','KeyD','KeyW','Space','ShiftLeft','ShiftRight','Enter','KeyX','KeyR']);
+  const sounds = hud.querySelector('.sound');
+  const counter = hud.querySelector('.crystal');
+  const coins = hud.querySelector('.coin b');
+  const hearts = hud.querySelector('.hearts');
+  const hint = $('hint');
+  function soundToggle() {
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContext) return;
+    ui.noAudio = !ui.noAudio;
+    if (!ui.noAudio) {
+      audio ||= new AudioContext();
+      audio.resume();
+      sound('confirm');
+    }
+    sounds.setAttribute('aria-pressed', String(!ui.noAudio));
+    sounds.title = ui.noAudio ? '开启音效' : '关闭音效';
+    sounds.setAttribute('aria-label',sounds.title);
+  }
+  sounds.setAttribute('aria-pressed','false');
+  function show(mode) {
+    level.release();
+    ui.acc = 0;
+    ui.mode = mode;
+    ui.modeTime = performance.now();
+    stage.dataset.mode = mode;
+    $('landscape').hidden = mode !== 'home' && mode !== 'chapters';
+    hud.hidden = mode !== 'playing';
+    const views = {
+      home: () => T.Home(book.saved && !book.saved.done),
+      chapters: () => T.StageSelect(book,ui.chapter),
+      playing: () => '', paused:T.Pause, guide:() => T.Guide(touch),
+      confirm:() => T.Modal(ui.confirm), dialogue:T.DialogueBox,
+      win:() => T.Result(level), fail:() => T.Result(level)
+    };
+    if (mode==='dialogue') background(T.loadUIAssets('dialogue'));
+    if (['paused','guide','confirm','win','fail'].includes(mode)) background(T.loadUIAssets('pause'));
+    if (mode==='win'||mode==='fail') background(T.loadUIAssets('result'));
+    const mounted=T.mount(screen,views[mode]());
+    ui.knight = screen.querySelector('.knight');
+    if (mode === 'playing') updateHUD(false);
+    if (mode === 'dialogue') book.save(level);
+    stage.focus({preventScroll:true});
+    return mounted;
+  }
+  function background(task) {
+    task.catch(error => console.warn('预加载稍后重试', error));
+  }
+  function renderer() {
+    rendererReady ||= assets.ensureEngine().then(async () => {
+      if (!ui.scene) {
+        const start = performance.now();
+        ui.scene = new V.SceneView($('world'));
+        assets.stats.rendererMs = performance.now() - start;
+        // Actor and scenery share the same transparent textured basic shader.
+        await ui.scene.warmShader();
+      }
+      return ui.scene;
+    }).catch(error => {
+      rendererReady = null;
+      throw error;
+    });
+    return rendererReady;
+  }
+  function warmStart() {
+    if (assets.limited || document.hidden || ui.mode !== 'home') return;
+    const room = book.saved && !book.saved.done ? book.destination().room : 'forest';
+    background(prepareRoom(room,1));
+    background(V.loadRig('actions',1));
+    background(T.loadUIAssets('hud',1));
+  }
+  function prepareRoom(room, priority = 0) {
+    const existing = rooms.get(room);
+    if (existing) {
+      if (priority === 0 && !existing.urgent) {
+        existing.urgent = true;
+        background(assets.group(room)); // Promote any queued images in this batch.
+      }
+      return existing.ready;
+    }
+    const job = {urgent:priority === 0};
+    job.ready = Promise.all([assets.group(room, priority), renderer()])
+      .then(([images,scene]) => scene.prepare(room,images,() => job.urgent))
+      .catch(error => {
+        rooms.delete(room);
+        throw error;
+      });
+    rooms.set(room,job);
+    return job.ready;
+  }
+  function playable(room) {
+    hudReady ||= T.loadUIAssets('hud').then(() => T.bind(hud)).catch(error => {
+      hudReady = null;
+      throw error;
+    });
+    return Promise.all([prepareRoom(room),V.loadRig('actions'),hudReady]);
+  }
+  function prefetchNext() {
+    if (assets.limited) return;
+    let next;
+    if (level.room === 'forest' && level.hero.x > 1160) next = 'cave';
+    if (level.room === 'cave' && (level.pressure > 0 || level.gateOpen)) next = 'summit';
+    if (next && !rooms.has(next) && !requested.has(next)) {
+      requested.add(next);
+      background(prepareRoom(next,1));
+    }
+  }
+  async function start(fresh, chapter) {
+    if (entering) return;
+    const room = fresh ? 'forest' : book.destination(chapter)?.room;
+    if (!room) return;
+    entering = true;
+    screen.inert = true;
+    screen.setAttribute('aria-busy','true');
+    assets.mark('enter-' + room);
+    try {
+      await playable(room);
+    } catch (error) {
+      console.error(error);
+      const button = screen.querySelector(ui.mode==='home' ? '[data-do=continue]' : '.primary');
+      if (button) button.textContent = '暂时无法进入，请再试一次';
+      return;
+    } finally {
+      screen.inert = false;
+      screen.removeAttribute('aria-busy');
+      entering = false;
+    }
+    if (fresh) level.reset();
+    else if (!book.restore(level,chapter)) return;
+    $('world').animate({opacity:[0,1]},reduce.matches ? 0 : 280);
+    ui.gameCamera = {};
+    ui.tutorial = null;
+    $('tutorial').hidden = true;
+    $('toast').hidden = true;
+    ui.lastSave = level.time;
+    book.save(level);
+    show('playing');
+    previous = performance.now();
+    firstFramePending = true;
+    assets.mark('controls-' + room);
+  }
+  function pause() {
+    if (ui.mode !== 'playing') return;
+    book.save(level);
+    show('paused');
+  }
+  function confirm(action) {
+    ui.confirm = action;
+    show('confirm');
+  }
+  function nextLine() {
+    const speech = ui.dialogue;
+    const line = $('line');
+    if (line.textContent !== speech.lines[speech.index]) {
+      line.textContent = speech.lines[speech.index];
+      speech.start = 0;
+    } else if (++speech.index < speech.lines.length) {
+      line.textContent = '';
+      speech.start = performance.now();
+    } else {
+      ui.dialogue = null;
+      show('playing');
+    }
+  }
+  function contextAction() {
+    if (ui.mode !== 'playing' || !level.context().act) return;
+    level.input('Context',true);
+    level.input('Context',false);
+  }
+  const actions = {
+    start() {
+      assets.mark('adventure');
+      ui.chapter=0;
+      show('chapters');
+      background(T.loadUIAssets('chapters'));
+      if (!assets.limited) {
+        background(playable('forest'));
+        background(T.loadUIAssets('previews',2));
+      }
+    },
+    back: () => show('home'),
+    enter() {
+      if (!book.unlocked(ui.chapter)) return;
+      start(!book.saved,ui.chapter);
+    },
+    continue: () => start(false),
+    pause, sound:soundToggle, context:contextAction, next:nextLine,
+    resume: () => show('playing'), guide: () => show('guide'), close: () => show('paused'),
+    restart: () => confirm('restart'),
+    home() {
+      if (ui.mode === 'paused') confirm('home');
+      else show('home');
+    },
+    accept() {
+      if (ui.confirm === 'restart') start(true);
+      else show('home');
+    },
+    retry() { level.retry(); show('playing'); },
+    again: () => start(true)
+  };
+  stage.addEventListener('click',event => {
+    const button = event.target.closest('button');
+    if (loadingScene || entering || !button || button.disabled) return;
+    if (button.hasAttribute('data-chapter')) {
+      ui.chapter = Number(button.dataset.chapter);
+      if (book.unlocked(ui.chapter) && !assets.limited) {
+        background(playable(['forest','cave','summit'][ui.chapter]));
+      }
+      const fresh = document.createElement('div');
+      T.mount(fresh,T.StageSelect(book,ui.chapter));
+      // Retain the badge nodes so the previously selected one can ease back down.
+      for (const badge of screen.querySelectorAll('.badge')) {
+        badge.setAttribute('aria-pressed',String(Number(badge.dataset.chapter) === ui.chapter));
+      }
+      for (const selector of ['.window','.chapter-action']) {
+        screen.querySelector(selector).replaceWith(fresh.querySelector(selector));
+      }
+      sound('confirm');
+      return;
+    }
+    const action = button.dataset.do;
+    if (action) actions[action]();
+    if (ui.mode === 'playing') stage.focus({preventScroll:true});
+  });
+  window.addEventListener('keydown',ev => {
+    if (loadingScene || entering) return;
+    if (ev.altKey || ev.metaKey || ev.ctrlKey) return;
+    if (ev.code === 'Escape') {
+      ev.preventDefault();
+      if (ev.repeat) return;
+      if (ui.mode === 'playing') pause();
+      else if (ui.mode === 'paused') show('playing');
+      else if (ui.mode === 'confirm' || ui.mode === 'guide') show('paused');
+      else if (ui.mode === 'chapters') show('home');
+      else if (ui.mode === 'dialogue') { ui.dialogue=null; show('playing'); }
+      return;
+    }
+    if (!keys.has(ev.code)) return;
+    if (ui.mode === 'dialogue') {
+      ev.preventDefault();
+      if (!ev.repeat && ['Enter','Space'].includes(ev.code)) nextLine();
+      return;
+    }
+    if (ev.target instanceof HTMLButtonElement && (ev.code === 'Enter' || ev.code === 'Space')) {
+      if (ev.repeat) ev.preventDefault();
+      return;
+    }
+    if (ui.mode !== 'playing') {
+      if (ev.code === 'Enter' && !ev.repeat) {
+        ev.preventDefault();
+        const primary = {home:'start',chapters:'enter',paused:'resume',guide:'close',fail:'retry',win:'again'}[ui.mode];
+        if (primary) actions[primary]();
+      }
+      return;
+    }
+    ev.preventDefault();
+    if (!ev.repeat) level.input(ev.code,true);
+  });
+  window.addEventListener('keyup',ev => level.input(ev.code,false));
+  window.addEventListener('blur',() => level.release());
+  document.addEventListener('visibilitychange',() => { if (document.hidden) pause(); });
+  window.addEventListener('pagehide',event => {
+    if (!event.persisted) ui.scene?.dispose();
+    if (ui.mode === 'playing' || ui.mode === 'dialogue') book.save(level);
+  });
+  for (const button of hud.querySelectorAll('[data-key]')) {
+    button.addEventListener('pointerdown',ev => {
+      if (ui.mode !== 'playing') return;
+      ev.preventDefault();button.setPointerCapture(ev.pointerId);
+      level.input(button.dataset.key,true);
+    });
+    for (const event of ['pointerup','pointercancel','lostpointercapture']) {
+      button.addEventListener(event,() => level.input(button.dataset.key,false));
+    }
+  }
+  function tutorial() {
+    const p = level.hero, seen = level.taught;
+    let current = null;
+    if (level.room === 'forest') {
+      if (Math.abs(p.x-288)>18) seen.add('move');
+      if (p.x > 485 && (p.jumping || ['crate1','crate2','high'].includes(p.ground))) seen.add('jump');
+      if (Math.abs(p.x-level.monster.x)<218 && p.y>393 && level.monster.alive) {
+        if (p.slash<1) seen.add('attack');
+        current='attack';
+      } else if (p.x>485 && p.x<820 && p.y>398) current='jump';
+      else if (p.x<485) current='move';
+    } else if (level.room === 'cave') {
+      if (level.gateOpen) seen.add('box');
+      if (p.y>480 && Math.abs(p.x-level.boxX)<320) current='box';
+    } else {
+      if (level.bounce || level.springAge<.4) seen.add('spring');
+      if (p.x>225 && p.x<550 && p.y>490) current='spring';
+    }
+    if (seen.has(current) || level.transition || level.transfer) current=null;
+    if (ui.tutorial === current) return;
+    if (ui.tutorial) seen.add(ui.tutorial);
+    ui.tutorial=current;
+    $('tutorial').hidden=!current;
+    if (current) T.mount($('tutorial'),T.TutorialNote(current,touch));
+  }
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  function updateHUD(animate = true) {
+    const total = level.collected.size+' / '+V.crystals.length;
+    const value = counter.querySelector('b');
+    if (value.textContent !== total) {
+      value.textContent = total;
+      if (animate && !reduce.matches) counter.animate({transform:['none','translateY(-10%) scale(1.07)','none']},330);
+    }
+    if (coins.textContent !== String(level.coins)) coins.textContent = level.coins;
+    for (let i=0;i<hearts.children.length;i++) {
+      const heart=hearts.children[i], spent=i>=level.hearts;
+      if (heart.classList.contains('spent') === spent) continue;
+      heart.classList.toggle('spent',spent);
+      hearts.setAttribute('aria-label','体力 '+level.hearts+' / 3');
+      if (spent && animate && !reduce.matches) heart.animate({transform:['none','rotate(-15deg)','rotate(12deg)','none']},270);
+    }
+    const action = level.context();
+    hint.hidden = !action.act;
+    if (action.act && hint.textContent !== action.label) hint.textContent = action.label;
+    if (level.time>ui.toastUntil) $('toast').hidden=true;
+    tutorial();
+  }
+  async function openTheatre(){
+    if(!loadingScene||loadingState==='opening'||loadingState==='closed')return;
+    loadingState='opening';loadingScene.classList.add('opening');loadingScene.setAttribute('aria-busy','false');
+    const reduced=reduce.matches;
+    const duration=reduced?0:620;
+    const play=(element,keyframes,options)=>element.animate(keyframes,{fill:'forwards',...options});
+    const playAll=(selector,keyframes,options)=>[...loadingScene.querySelectorAll(selector)].map(element=>play(element,keyframes,options));
+    const moving=[
+      play(openingPart('.opening-left'),[{transform:'translateX(0)'},{transform:'translateX(-112%)'}],{duration,easing:'cubic-bezier(.64,.02,.76,.38)'}),
+      play(openingPart('.opening-right'),[{transform:'translateX(0)'},{transform:'translateX(112%)'}],{duration,easing:'cubic-bezier(.64,.02,.76,.38)'}),
+      play(openingPart('.opening-proscenium'),[{opacity:1,transform:'translateX(-50%) translateY(0)'},{opacity:0,transform:'translateX(-50%) translateY(-4%)'}],{duration:Math.max(0,duration-100),delay:reduced?0:70,easing:'ease-in'}),
+      ...playAll('.opening-pendant,.opening-spark',[{opacity:1},{opacity:0}],{duration:Math.round(duration*.65),delay:reduced?0:50}),
+      play(openingPart('.opening-backdrop'),[{opacity:1},{opacity:0}],{duration:reduced?0:260,delay:reduced?0:360,easing:'ease-out'})
+    ];
+    await Promise.all(moving.map(animation => animation.finished.catch(() => {})));
+    for (const animation of loadingScene.getAnimations({subtree:true})) animation.cancel();
+    loadingScene.remove();
+    loadingScene = loadingProgress = loadingFill = null;
+    loadingState = 'closed';
+    screen.inert = false;
+    assets.mark('interactive');
+    assets.stats.menuImages = V.loadingSnapshot();
+    assets.stats.menuDecodeMs = assets.stats.decodeMs;
+    assets.releaseOpening();
+    if (!assets.limited) {
+      background(T.loadUIAssets('chapters',1));
+      if (window.requestIdleCallback) requestIdleCallback(warmStart);
+      else requestAnimationFrame(warmStart);
+    }
+  }
+  async function initializeGame() {
+    try {
+      const [idle] = await Promise.all([
+        V.loadRig('idle'), assets.openingReady, T.loadUIAssets('menu'),
+        T.mount($('landscape'),T.Landscape())
+      ]);
+      rig = idle;
+      await show('home');
+      paintKnight(performance.now());
+      assets.mark('menu-ready');
+      loadingState = 'ready';
+    } catch (error) {
+      console.error(error);
+      loadingState = 'failed';
+      loadingScene.setAttribute('aria-busy', 'false');
+      openingPart('.opening-content').hidden = true;
+      openingPart('.opening-error').hidden = false;
+    }
+  }
+  function twinkleStar(element){
+    if(!element.isConnected||loadingState==='opening'||loadingState==='closed')return;
+    element.style.left=(13+Math.random()*74)+'%';
+    element.style.right='auto';
+    element.style.top=(22+Math.random()*31)+'%';
+    const animation=element.animate([
+      {opacity:0,transform:'scale(.72) rotate(-12deg)',offset:0},
+      {opacity:.88,transform:'scale(1) rotate(0)',offset:.11},
+      {opacity:.06,transform:'scale(.76) rotate(10deg)',offset:.2},
+      {opacity:.06,transform:'scale(.76) rotate(10deg)',offset:1}
+    ],{duration:5700+Math.random()*4300,delay:Math.random()*1700});
+    animation.finished.then(()=>twinkleStar(element),()=>{});
+  }
+  loadingScene?.querySelectorAll('.opening-spark').forEach(twinkleStar);
+  const narrowestRoom=Math.min(...Object.values(V.rooms).map(room=>room.w));
+  // Both routes span the room width. Keep these vertical bounds even on ultrawide screens.
+  const cameraProfiles={
+    cave:   {top:88,bottom:704},  // Arches, portal and the lower pressure plate path.
+    summit: {top:32,bottom:714}   // Flag, jump clearance and the bottom of the raft.
+  };
+  function camera(dt){
+    const p=level.hero,view=ui.gameCamera,stage=$('stage');
+    const ratio=stage.clientWidth/Math.max(1,stage.clientHeight);
+    const profile=cameraProfiles[level.room];
+    if(profile){
+      const bounds=V.rooms[level.room];
+      const height=V.clamp(bounds.w/ratio,profile.bottom-profile.top,bounds.h);
+      // The whole playable area is the dead zone, including jumps and the portal ride.
+      if(view.room!==level.room)view.reveal=reduce.matches ? 1 : 0;
+      view.reveal=Math.min(1,view.reveal+dt/.22);
+      view.room=level.room;
+      view.x=bounds.w/2;
+      view.y=V.clamp(bounds.h/2,profile.bottom-height/2,profile.top+height/2);
+      view.aspect=bounds.w/height;
+      view.h=height*V.lerp(.97,1,V.smooth(view.reveal));
+      return;
+    }
+    const height=Math.min(537,narrowestRoom/ratio);
+    const lead=Math.min(110,height*ratio*.17);
+    const aimX=p.x+lead*(p.facing>0?1:-.48);
+    const aimY=p.y-height*.245;
+    if(view.spawn!==level.spawnSerial||view.room!==level.room){
+      Object.assign(view,{x:aimX,y:aimY,h:height,aspect:undefined,room:level.room,spawn:level.spawnSerial});
+      return;
+    }
+    const follow=(value,aim,zone,rate)=>{
+      const delta=aim-value;
+      return value+(delta-V.clamp(delta,-zone,zone))*(1-Math.exp(-rate*dt));
+    };
+    view.x=follow(view.x,aimX,Math.min(48,height*ratio*.075),5.8);
+    view.y=follow(view.y,aimY,p.ground?25:62,5.2);
+    // A long fall or a lift can cross the dead zone faster than the easing catches up.
+    view.y=V.clamp(view.y,p.y-height*.39,p.y+height*.5-130);
+    view.h=height;
+  }
+  function paintKnight(now) {
+    const canvas = ui.knight;
+    const ctx = canvas.getContext('2d');
+    const time = (now-ui.modeTime)/1000;
+    const state = {time};
+    let hop = 0;
+    if (ui.mode === 'fail') {
+      state.clip = 'jump';
+      state.land = .62 * V.smooth(time/.4);
+    } else if (ui.mode === 'win' && time<1.35 && !reduce.matches) {
+      const phase = V.clamp((time-.14)/.88,0,1);
+      state.clip = 'jump';
+      if (phase<1) state.jump = phase;
+      else state.land = V.clamp((time-1.02)/.33,0,1);
+      hop = Math.sin(phase*Math.PI)*60;
+    }
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    V.paintRig(ctx,rig,V.pose(state),255,392-hop,2.84,1,state);
+  }
+  function renderWorld(dt) {
+    const change=level.transition;
+    let opacity=0;
+    if(change){
+      const {age,midpoint,duration}=change;
+      opacity=V.smooth(age<midpoint ? age/midpoint : (duration-age)/(duration-midpoint));
+    }
+    $('fade').style.opacity=String(opacity);
+    camera(dt);
+    ui.scene.scenic(level.time,level);
+    ui.scene.actor(level.hero,rig,level.motion(level.time));
+    const q=ui.gameCamera;
+    ui.scene.render(q.x,q.y,q.h,level.room,q.aspect);
+  }
+  let previous = performance.now();
+  function frame(now) {
+    const elapsed = now-previous;
+    const dt = V.clamp(elapsed/1000,0,.05);
+    previous = now;
+    if(loadingState==='loading'||loadingState==='ready'){
+      const progress = loadingState==='ready' ? 1 : assets.progress();
+      loadingFill.style.clipPath=`inset(0 ${100-progress*100}% 0 0 round 999px)`;
+      loadingProgress.setAttribute('aria-valuenow',String(Math.round(progress*100)));
+      if (loadingState==='ready') {
+        loadingState = 'complete';
+        requestAnimationFrame(openTheatre);
+      }
+    }
+    if (ui.mode === 'playing') {
+      if (!firstFramePending && elapsed>0 && !document.hidden) {
+        assets.stats.frames++;
+        assets.stats.frameMs += elapsed;
+        if (elapsed>34) assets.stats.slowFrames++;
+      }
+      prefetchNext();
+      ui.acc += dt;
+      while (ui.acc>=1/120 && ui.mode === 'playing') {
+        ui.acc -= 1/120;
+        level.update(1/120);
+      }
+      if (ui.mode === 'playing') {
+        updateHUD();
+        if (level.time-ui.lastSave >= 1) {
+          book.save(level);
+          ui.lastSave = level.time;
+        }
+      }
+      const firstDraw = firstFramePending ? performance.now() : 0;
+      renderWorld(dt);
+      if (firstFramePending) {
+        firstFramePending = false;
+        assets.stats.firstDrawMs = performance.now() - firstDraw;
+        assets.mark('playing-' + level.room);
+        if (!assets.limited) {
+          background(T.loadUIAssets('pause',1));
+          if (level.room==='forest') background(T.loadUIAssets('dialogue',1));
+          background(T.loadUIAssets('result',2));
+        }
+      }
+    } else if (ui.scene && ui.scene.regions[level.room] && !loadingScene && $('landscape').hidden && (ui.scene.size.w !== stage.clientWidth || ui.scene.size.h !== stage.clientHeight)) {
+      renderWorld(0);
+    }
+    if (ui.mode === 'dialogue') {
+      const {start,lines,index} = ui.dialogue;
+      const message = lines[index].slice(0,start ? Math.max(0,Math.floor((now-start)/53)) : undefined);
+      if ($('line').textContent !== message) $('line').textContent = message;
+    }
+    if (ui.knight && rig) paintKnight(now);
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+  initializeGame();
+})();
+
+</script>
+<!-- deferred-assets -->
 </body>
 </html>
