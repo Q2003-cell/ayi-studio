@@ -371,8 +371,7 @@ body.flat #gl,body.flat #labels{display:none}
 .stamps{display:flex;flex-wrap:wrap;gap:8px}
 .hb .stamps span{font-size:14px;padding:3px 7px;border-width:1.5px;white-space:nowrap}
 .stamps span{font-family:var(--f-hand-cn);font-size:15px;padding:6px 10px;border:2px dashed currentColor;border-radius:6px;rotate:var(--r);color:var(--sc)}
-.hike svg{width:100%;height:130px;display:block}
-.hike .walker{transition:offset-distance 3s ease-in-out}
+.hb>.breeze-slot{display:grid;grid-column:span 3;grid-template-rows:minmax(0,1fr);min-width:0;height:364px;--breeze-min-height:0px;animation:hbin .55s cubic-bezier(.2,.9,.3,1) .12s backwards}
 
 /* travel */
 .travel-layout{margin-top:24px}
@@ -538,6 +537,7 @@ body.flat #gl,body.flat #labels{display:none}
   .pbody{padding:30px 18px 40px}
   .hb{grid-template-columns:1fr}
   .hb>section,.hb>section.w2,.hb>section.w1{grid-column:1/-1}
+  .hb>.breeze-slot{grid-column:1/-1;grid-template-rows:auto;height:auto;--breeze-min-height:initial}
   .ab,.pj,.ct{grid-template-columns:1fr}
   .abph{height:300px;margin:0 20px}
   .abph:has(img){width:calc(100% - 40px);max-width:330px}
@@ -701,7 +701,7 @@ window.SITE = {
       "demo": false, "title": "互动产品", "subtitle": "Things I build.",
       "data": {
         "items": [
-          {"t": "溪谷冒险", "type": "游戏 · 横版冒险", "desc": "矿车机关与场景探索，构建一段充满童趣的冒险。", "tags": ["游戏美术", "关卡设计", "玩法开发"], "poster": "media/portfolio/assets/valley-adventure.png", "url": "media/portfolio/works/valley/index.html", "bg": "#DFEAD7", "fg": "#403B32"},
+          {"t": "溪谷冒险", "type": "游戏 · 横版冒险", "desc": "矿车机关与场景探索，构建一段充满童趣的冒险。", "tags": ["游戏美术", "关卡设计", "玩法开发"], "poster": "media/portfolio/assets/valley-adventure.png", "url": "media/portfolio/works/valley/index.html?v=20261215", "bg": "#DFEAD7", "fg": "#403B32"},
           {"t": "魔女飞行", "type": "游戏 · 3D 探索", "desc": "化身带着黑猫的小魔女，骑着扫帚穿梭于海港、风车与屋顶之间，体验一场没有固定路线的自由飞行。", "tags": ["世界构建", "飞行机制", "游戏原型"], "poster": "media/portfolio/works/delivery-day/flight-og.jpg", "url": "media/portfolio/works/delivery-day/index.html?v=twin-cities-20261212", "bg": "#F4E5D9", "fg": "#403B32"},
           {"t": "The Paper Island", "type": "3D · 互动叙事", "desc": "翻开一本可以玩的童话书", "tags": ["纸艺美学", "互动叙事", "3D 动效"], "poster": "media/portfolio/works/paper-island/poster.webp", "url": "media/portfolio/works/paper-island/index.html", "bg": "#E4E8F4", "fg": "#403B32"}
         ]
@@ -720,7 +720,7 @@ window.SITE = {
         "items": [
           { "t": "AI 创作", "en": "make with AI", "wide": true, "widget": "card-pack" },
           { "t": "钢琴", "en": "piano", "d": "累了就弹两段。点琴键，或者用电脑键盘 A–K 弹。", "c": "#1C2342", "dark": true, "i": "music", "widget": "piano" },
-          { "t": "徒步", "en": "hiking", "d": "喜欢往山里走，一步一步把风景走出来。", "c": "#DDEFE4", "i": "mountain", "widget": "hike" },
+          { "t": "风吹树梢", "widget": "breeze" },
           { "t": "旅行", "en": "travel", "d": "去过的地方，都盖了一个章。", "c": "#E2E9F6", "i": "pin", "widget": "stamps", "go": "travel" },
           { "t": "作品", "en": "works", "d": "用 3D 和动效，做一些想去的地方。", "c": "#F4EEE6", "i": "film", "widget": "typewriter", "go": "works" },
           { "t": "探索新鲜事儿", "en": "curious", "d": "新产品、新地方、新玩法，都想试试。", "c": "#E9DDF5", "i": "spark", "wide": true, "widget": "radar",
@@ -1078,6 +1078,7 @@ const RENDER = {
   hobbies(m) { const d = m.data || {};
     const cards = (d.items || []).map((h, i) => {
       if (h.widget === "card-pack") return `<ayi-card-pack data-h="${i}"${h.wide ? " wide" : ""}></ayi-card-pack>`;
+      if (h.widget === "breeze") return `<div class="breeze-slot" data-h="${i}"><ayi-breeze></ayi-breeze></div>`;
       return `<section class="${h.wide ? "wide" : ""}${h.dark ? " dark" : ""}" style="--hbg:${esc(h.c || "#fff")}" data-h="${i}"><div class="hbh"><span class="ic">${icon(h.i)}</span><h4>${esc(h.t)}<small>${esc(h.en || "")}</small></h4></div><p>${esc(h.d || "")}</p><div class="wg" data-w="${esc(h.widget || "none")}"></div>${h.go && MOD(h.go) ? `<button type="button" class="go" data-go="${esc(h.go)}">去看看 ${esc(MOD(h.go).label)} →</button>` : ""}</section>`;
     });
     return head(m) + `<div class="hb">${cards.join("")}</div>`;
@@ -1206,14 +1207,13 @@ const INIT = {
       const widget = WIDGETS[el.dataset.w];
       if (widget) widget(el, item, root);
     });
-    // Closing the panel only fades it out. Disconnect the toy to release WebGL and audio.
+    // The panel only fades out. Disconnect interactive widgets and keep their grid slots in place.
     releasePanel = () => {
-      const toy = root.querySelector("ayi-squish");
-      if (toy) {
-        const tile = toy.parentElement;
+      root.querySelectorAll("ayi-squish, ayi-breeze").forEach(widget => {
+        const tile = widget.parentElement;
         tile.style.minHeight = tile.offsetHeight + "px";
-        toy.remove();
-      }
+        widget.remove();
+      });
       releasePanel = null;
     };
   },
@@ -1348,12 +1348,6 @@ const WIDGETS = {
     const names = h.words || (travel ? travelPlaces(travel).slice(0, 12).map(c => c.name) : []);
     const inks = ["#A43445", "#303E5D", "#3F6387"];
     el.innerHTML = `<div class="stamps">${names.map((name, i) => `<span style="--r:${((i * 41) % 9) - 4}deg;--sc:${inks[i % inks.length]}">${esc(name)}</span>`).join("")}</div>`;
-  },
-  hike(el) {
-    el.innerHTML = `<div class="hike"><svg viewBox="0 0 300 130"><path d="M0 130L70 60l30 24 60-70 70 80 30-20 40 56z" fill="#7E9A76" opacity=".55"/><path d="M110 50l50-36 20 23" fill="#fff" opacity=".7"/><path id="trail" d="M20 122C60 116 70 96 96 92S130 70 140 58 152 30 160 16" stroke="#1C2342" stroke-width="2" stroke-dasharray="3 5" fill="none"/><g id="flag" opacity="0"><path d="M160 16v-14" stroke="#1C2342" stroke-width="2"/><path d="M160 2l14 5-14 5z" fill="#E2434F"/></g><circle id="walker" cx="20" cy="122" r="6" fill="#E2434F" stroke="#fff" stroke-width="2"/></svg></div><button type="button" class="go" id="hgo">出发 ↗</button>`;
-    const path = el.querySelector("#trail"), w = el.querySelector("#walker"), L = path.getTotalLength();
-    el.querySelector("#hgo").onclick = () => { el.querySelector("#flag").setAttribute("opacity", 0); const t0 = performance.now();
-      const f = now => { const k = Math.min(1, (now - t0) / 2600), p = path.getPointAtLength(L * (1 - Math.pow(1 - k, 2))); w.setAttribute("cx", p.x); w.setAttribute("cy", p.y); if (k < 1) requestAnimationFrame(f); else { el.querySelector("#flag").setAttribute("opacity", 1); toast("登顶！🎉"); } }; requestAnimationFrame(f); };
   }
 };
 function gachaArt(si, oi, ai) {
@@ -2602,5 +2596,6 @@ async function boot3D() {
 </script>
 <script defer src="./media/ayi-card-pack-v6/ayi-card-pack.js?v=20261215" data-ayi-pack="v6"></script>
 <script defer src="./media/ayi-squish-four/mount.js" data-ayi-squeeze="four-2"></script>
+<script defer src="./media/ayi-breeze-v2/ayi-breeze.js"></script>
 </body>
 </html>

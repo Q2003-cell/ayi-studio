@@ -1,47 +1,16 @@
 'use strict';
 (() => {
-  const V=Valley,{clamp,lerp,W,H}=V;
-  const LIFT_BOTTOM=389,LIFT_TOP=302,LIFT_X=1022;
-  const CART_LEFT=1452,CART_RIGHT=1788,CART_Y=280;
-  const names=['商店起点','木箱阶梯','水晶高台','绳梯上升','石柱候车','矿车轨道','崖顶落地','水晶洞窟','终点旗台'];
-  const task=[
-    '沿小路向右走，利用木箱爬上水晶高台',
-    '借两级木箱向左跳到水晶高台',
-    '面向右侧，按住 Shift 助跑跳向吊板',
-    '站在吊板上，按 ↑ 升到石柱高度',
-    '等矿车靠站，再跳上去',
-    '坐到右端后跳上石阶。按 ↓ 可探身取晶',
-    '太阳纹石门挡住上行路，沿石阶下到洞口',
-    '在洞内拉杆开启石门，再沿石阶登顶',
-    '触碰红旗，完成溪谷关卡'
-  ];
-  const zone=(id,x1,x2,y,y2=y,walk=false)=>({id,x1,x2,y,y2,walk});
-  const forestFloor=[
-    zone('field',0,286,482,482,true),zone('slope',286,421,482,523,true),
-    zone('grass',421,688,523,529,true),zone('crates-base',688,961,529,529,true),
-    zone('lower-right',1238,2048,526,520,true),
-    zone('crate1',696,770,470),zone('crate2',730,808,416),zone('spare',776,829,470),
-    zone('high',540,798,325),zone('pillar',1170,1350,342),
-    zone('rim1',1577,1620,506,506,true),zone('rim2',1617,1654,485,485,true),
-    zone('rim3',1650,1682,463,463,true),zone('rim4',1679,1710,439,439,true),
-    zone('rim5',1707,1747,417,417,true),zone('rim6',1744,1781,394,394,true),
-    zone('rim7',1778,1814,371,371,true),zone('rim8',1811,1854,347,347,true),
-    zone('rim9',1850,1882,322,322,true),zone('rim10',1851,2048,273),
-    zone('flag',1808,2048,175)
-  ];
-  const caveSteps=[
-    zone('step1',1400,1448,476,476,true),zone('step2',1448,1496,450,450,true),
-    zone('step3',1496,1544,424,424,true),zone('step4',1544,1592,398,398,true),
-    zone('step5',1592,1640,372,372,true),zone('step6',1640,1688,346,346,true),
-    zone('step7',1688,1736,320,320,true),zone('step8',1736,1784,294,294,true),
-    zone('step9',1784,1832,268,268,true),zone('step10',1832,1880,242,242,true),
-    zone('step11',1880,2046,216,216,true)
-  ];
-  const caveFloor=[zone('cave-floor',0,W,501,501,true),...caveSteps];
+  const V=Valley,{clamp,lerp,zone,rooms,ground,ax,ay}=V;
   const xy=(s,x)=>lerp(s.y,s.y2,clamp((x-s.x1)/(s.x2-s.x1),0,1));
   const has=(s,x)=>x>=s.x1-7&&x<=s.x2+7;
   const approach=(value,goal,delta)=>value<goal?Math.min(value+delta,goal):Math.max(value-delta,goal);
+  // Same body width as the push contact (67 minus the box half-width of 46).
+  const bodyHalfWidth=21,bodyHeight=88;
   const runMix=vx=>clamp((Math.abs(vx)-149)/100,0,1);
+  function footstepX(fast,gait){
+    if(!fast)return 13;
+    return Math.floor(gait*2)%2===0?4:11;
+  }
   const dustStyle={
     walk:{count:3,size:4.0,spread:12,life:.29,lift:7,alpha:.59},
     run:{count:7,size:10.0,spread:31,life:.46,lift:17,alpha:.87},
@@ -70,7 +39,7 @@
   }
   function position(x,y,ground){
     return {x,y,ground,vx:0,vy:0,age:0,jumpSpeed:429,facing:1,land:1,slash:1,
-      gait:0,pace:0,coyote:0,jumpBuffer:0,blink:false,shadowY:y,hang:false,attackFacing:1,jumping:false};
+      gait:0,pace:0,coyote:0,jumpBuffer:0,blink:false,shadowY:y,attackFacing:1,jumping:false};
   }
   class Level {
     constructor(callbacks={}){
@@ -79,28 +48,43 @@
     }
     reset(){
       this.time=0;this.room='forest';this.hero=position(288,483,'slope');
-      this.viewX=540;this.viewY=347;this.viewH=550;
-      this.liftY=LIFT_BOTTOM;this.liftGoal=LIFT_BOTTOM;this.liftMoving=false;this.liftIdle=0;
-      this.cartX=CART_LEFT;this.cartDirection=1;this.cartWait=1.7;
+      this.platforms=V.platforms();
+      this.boxX=529;this.pressure=0;this.power=0;this.springAge=2;this.bounce=null;
+      this.transfer=null;this.balloonAge=null;
       this.collected=new Set();this.coinDrops=[];this.coins=0;this.hearts=3;
       this.node=0;this.checkpoint={x:288,y:483,ground:'slope',room:'forest',name:'商店'};
-      this.crateBroken=false;this.gateOpen=false;this.chestOpen=false;this.cliffReached=false;
-      this.cameThroughCave=false;this.done=false;this.transition=null;this.cooldown=0;
-      this.monster={x:1560,y:523,direction:1,alive:true,flash:0,hp:2};
-      this.hint='';this.held=new Set();this.pressed=new Set();
+      this.crateBroken=false;this.gateOpen=false;this.activePassage=null;this.spawnSerial=0;
+      this.cameThroughCave=false;this.done=false;this.failed=false;this.transition=null;this.cooldown=0;
+      this.monster={x:ax(831),y:ay(783),direction:1,alive:true,flash:0,hp:2};
+      this.held=new Set();this.pressed=new Set();
+      this.taught=new Set();this.visited=new Set();
       this.dust=[];this.dustSequence=0;
     }
     input(key,down){
-      if(down){if(!this.held.has(key))this.pressed.add(key);this.held.add(key);}
+      if(down){
+        // Remember held directions across a fade, but never queue actions during transit.
+        if(!this.transition&&!this.transfer&&!this.held.has(key))this.pressed.add(key);
+        this.held.add(key);
+      }
       else this.held.delete(key);
     }
     release(){this.held.clear();this.pressed.clear();}
     get running(){return this.held.has('ShiftLeft')||this.held.has('ShiftRight');}
+    get springCompression(){
+      return this.springAge<.115?V.smooth(this.springAge/.115):1-V.smooth((this.springAge-.115)/.16);
+    }
     get surfaces(){
-      if(this.room==='cave')return caveFloor;
-      const list=this.crateBroken?forestFloor.filter(x=>x.id!=='spare'):forestFloor;
-      return [...list,zone('lift',LIFT_X-71,LIFT_X+71,this.liftY),
-        zone('cart',this.cartX-66,this.cartX+66,CART_Y)];
+      const list=ground[this.room].filter(s=>s.id!=='spare'||!this.crateBroken);
+      if(this.room==='cave')list.push(zone('box',this.boxX-46,this.boxX+46,558-6*this.pressure));
+      for(const id of this.activePlatforms()){
+        const {x,y,half}=this.platforms[id];
+        list.push(zone(id,x-half,x+half,y));
+      }
+      return list;
+    }
+    activePlatforms(){
+      if(this.room==='forest')return ['lift','cart'];
+      return this.room==='summit'?['raft']:[];
     }
     note(text,sound){this.emit('note',{text,sound});}
     advance(node){if(node>this.node){this.node=node;this.emit('node',node);}}
@@ -109,92 +93,162 @@
       this.checkpoint={x,y,ground,room,name};
       this.note('检查点 · '+name,'confirm');
     }
-    transitionTo(action,text=''){
-      if(this.transition)return;
-      this.transition={age:0,moved:false,action:()=>{this.dust=[];action();}};
+    transitionTo(action,text='',midpoint=.27,duration=.60){
+      if(this.transition||this.transfer)return;
+      this.transition={age:0,midpoint,duration,moved:false,action:()=>{this.dust=[];action();}};
       if(text)this.note(text,'splash');
+    }
+    place(room,x,y,floor){
+      const previous=this.hero;
+      this.room=room;this.hero=position(x,y,floor);this.spawnSerial++;
+      this.hero.gait=previous.gait;
+      this.hero.facing=previous.facing;
+      this.transfer=null;this.bounce=null;this.springAge=2;this.activePassage=null;
+      this.pressed.clear();
     }
     respawn(text='回到检查点'){
       this.transitionTo(()=>{
         const cp=this.checkpoint;
-        this.room=cp.room;this.hero=position(cp.x,cp.y,cp.ground);
-        this.hearts=3;this.cooldown=.7;
-        this.liftGoal=LIFT_BOTTOM;this.liftY=LIFT_BOTTOM;this.liftIdle=0;
-        this.cartX=CART_LEFT;this.cartDirection=1;this.cartWait=2;
-        this.viewX=cp.x+180;this.viewY=clamp(cp.y-130,290,390);
+        this.place(cp.room,cp.x,cp.y,cp.ground);
+        this.release();
+        if(this.hearts<=0)this.hearts=3;
+        this.cooldown=.85;
+        if(this.room==='cave'&&!this.gateOpen)this.resetBox();
       },text);
     }
-    enterCave(){
-      this.advance(7);
+    travel(room,x,y,floor,name,node){
       this.transitionTo(()=>{
-        this.room='cave';this.hero=position(218,501,'cave-floor');
-        this.viewX=520;this.viewY=360;
-        this.setCheckpoint(218,501,'cave-floor','cave','洞窟入口');
-        this.note('蓝光通往洞窟深处','confirm');
-      });
+        this.place(room,x,y,floor);this.node=node;
+        this.setCheckpoint(x,y,floor,room,name);
+        if(room==='summit')this.cameThroughCave=true;
+        this.visited.add(room);
+      },'',.22,.44);
     }
-    leaveCave(){
-      this.advance(8);
-      this.transitionTo(()=>{
-        this.room='forest';this.hero=position(2026,175,'flag');this.hero.facing=-1;
-        this.cameThroughCave=true;this.viewX=1780;this.viewY=310;
-        this.note('回到地面，向左触碰红旗','confirm');
-      });
+    checkPassages(){
+      if(this.transition||this.transfer||this.done)return;
+      const p=this.hero;
+      const zone=V.passages.find(z=>z.room===this.room&&z.floor===p.ground&&
+        p.x+bodyHalfWidth>z.left&&p.x-bodyHalfWidth<z.right&&
+        p.y>z.top&&p.y-bodyHeight<z.bottom)??null;
+      if(zone===this.activePassage)return;
+      this.activePassage=zone;
+      if(!zone)return;
+      if(zone.room==='forest')this.travel('cave',177,305,'entry','晶洞入口',6);
+      else if(this.gateOpen&&this.power>=1){
+        if(zone.floor==='altar')this.rideEnergy(935,311,'exit');
+        else this.travel('summit',164,645,'shore','瀑布浮岛',7);
+      }
+    }
+    resetBox(){
+      this.boxX=529;this.pressure=0;
+      if(this.hero.ground==='box'||(this.hero.y>548&&Math.abs(this.hero.x-529)<74)){
+        this.hero=position(422,648,'road');
+      }
     }
     updatePlatforms(dt){
-      const p=this.hero;
-      const oldY=this.liftY,oldX=this.cartX;
-      const usingLift=this.room==='forest'&&p.ground==='lift';
-      if(usingLift)this.liftIdle=0;else this.liftIdle+=dt;
-      if(this.liftIdle>=3)this.liftGoal=LIFT_BOTTOM;
-      this.liftY=approach(this.liftY,this.liftGoal,(LIFT_BOTTOM-LIFT_TOP)/2.4*dt);
-      this.liftMoving=Math.abs(this.liftY-this.liftGoal)>.05;
-      if(usingLift)p.y+=this.liftY-oldY;
-      this.cartWait=Math.max(0,this.cartWait-dt);
-      if(this.cartWait===0){
-        const goal=this.cartDirection>0?CART_RIGHT:CART_LEFT;
-        this.cartX=approach(this.cartX,goal,90*dt);
-        if(this.cartX===goal){
-          this.cartDirection*=-1;this.cartWait=2;
-        }
+      for(const id of this.activePlatforms()){
+        const m=this.platforms[id];
+        m.previous=m[m.axis];
+        m.wait=Math.max(0,m.wait-dt);
+        if(m.wait>0)continue;
+        const end=m.dir>0?m.max:m.min;
+        m[m.axis]=approach(m.previous,end,m.speed*dt);
+        if(m[m.axis]===end){m.dir*=-1;m.wait=id==='cart'?1.8:1.1;}
+        if(this.hero.ground===id)this.hero[m.axis]+=m[m.axis]-m.previous;
       }
-      if(this.room==='forest'&&p.ground==='cart')p.x+=this.cartX-oldX;
     }
     context(){
-      const {x,y,ground}=this.hero;
+      const {x,y,ground:floor}=this.hero;
+      if(this.transfer||this.transition||this.bounce||!floor)return {label:''};
       if(this.room==='cave'){
-        if(Math.abs(x-923)<96&&y>453&&!this.gateOpen)return {label:'E / ↑  拉动机关',act:()=>{
-          this.gateOpen=true;this.note('太阳纹石门开启','gate');
-        }};
-        if(Math.abs(x-1302)<74&&y>455&&!this.chestOpen)return {label:'E  打开洞窟宝箱',act:()=>{
-          this.chestOpen=true;this.coins+=8;this.hearts=3;this.note('宝箱 · 金币 +8，体力恢复','chime');
-        }};
-        if(x>1890&&y<280)return {label:'沿石阶走进出口的光里'};
-        if(x>1580&&!this.gateOpen)return {label:'石门锁着，回到洞内拉杆'};
-        return {label:this.gateOpen?'向右登上洞内石阶':'沿灯笼继续前进'};
+        if(floor==='entry'&&x<202)return {label:'返回断桥',act:()=>this.travel('forest',1900,530,'bank','晶矿入口',5)};
+        if(floor==='exit'&&x>1015&&!this.gateOpen)return {label:'推木箱压住下层的机关'};
+        if(this.gateOpen){
+          if(this.power<1)return {label:'魔法门正在充能'};
+          if((floor==='road'||floor==='box')&&Math.abs(x-672)<188)return {label:'借蓝光升到石台',act:()=>this.rideEnergy(663,457,'altar')};
+          if(floor==='altar'||floor==='exit')return {label:''};
+          return {label:'靠近中央蓝光'};
+        }
+        if(floor==='road'||floor==='box')return {label:'重置木箱',act:()=>{this.resetBox();this.note('木箱已复位','confirm');}};
+        return {label:floor==='wood'||floor==='altar'?'从平台边缘落到下层':'去下层推木箱'};
       }
-      if(this.cameThroughCave&&y<205)return {label:'向左走到旗杆处'};
-      if(ground==='lift')return {label:this.liftMoving?'绳梯正在移动':this.liftY>LIFT_TOP+1?'↑ / E  升起绳梯':'向右跳到石柱',act:()=>{
-        if(this.liftY>LIFT_TOP+1){this.liftGoal=LIFT_TOP;this.note('绳梯上升','confirm');}
+      if(this.room==='summit'){
+        if(floor==='shore'&&x<217)return {label:'返回洞穴',act:()=>this.travel('cave',1050,311,'exit','晶洞出口',6)};
+        if(floor==='turn')return {label:'向左上石阶'};
+        if(floor==='returnSteps'||floor==='returnTop')return {label:'向左走到木梯旁，再向右登顶'};
+        if(floor==='terrace')return {label:'向右登上旗台'};
+        if(floor==='raft')return {label:'靠右岸时向右跳下'};
+        if(floor==='island')return {label:'从平台右边跳到第二座浮岛'};
+        if(floor==='shore'&&x<390)return {label:'跳到蘑菇上，或从下方搭车'};
+        return {label:''};
+      }
+      if(floor==='lift')return {label:'向右跳上草台'};
+      if(floor==='cart')return {label:'向右跳下矿车，落到洞口前'};
+      if(floor==='pillar')return {label:'召回矿车',act:()=>{
+        const cart=this.platforms.cart;cart.dir=-1;cart.wait=0;this.note('矿车驶向左站','confirm');
       }};
-      if(ground==='cart')return {label:this.hero.hang?'↑ / E  翻回车顶 · 空格松手':'↓ 探身收集 · 到右端后跳向石阶',act:()=>{
-        if(this.hero.hang){this.hero.hang=false;this.hero.y=CART_Y;}
-      }};
-      if(ground==='pillar')return {label:'等矿车靠站 · E 召回',act:()=>{
-        this.cartDirection=-1;this.cartWait=0;
-        if(this.cartX<CART_LEFT+1)this.cartWait=2;
-        this.note('矿车驶向左站','confirm');
-      }};
-      if(x>1920&&y>474&&this.cliffReached)return {label:'E / ↑  进入晶矿洞窟',act:()=>this.enterCave()};
-      if(x>1800&&y<390&&this.cliffReached&&!this.gateOpen)return {label:'太阳纹门关闭 · 沿石阶下到洞口'};
-      if(x>855&&x<966&&y>470)return {label:'断桥过不去 · 回到木箱，走上层路线'};
-      if(ground==='high')return {label:'按住 Shift 小跑，空格跳上绳梯'};
-      if(x>638&&x<835&&y>398)return {label:'空格 逐级跳上木箱 · X 可击碎右侧木箱'};
-      if(x<260&&y>430)return {label:'E  与蘑菇商人交谈',act:()=>{
-        if(this.coins>=3&&this.hearts<3){this.coins-=3;this.hearts=3;this.note('药水 · 体力恢复','confirm');}
-        else this.note('商人：断桥在前面，从木箱爬上草台。药水 3 金币。','confirm');
+      if(floor==='high')return {label:'助跑，向右跳上吊板'};
+      if(x>638&&x<836&&y>398)return {label:'跳上木箱，或挥剑击碎右边的箱子'};
+      if(x<234&&y>430)return {label:'与商人交谈',dialogue:true,act:()=>{
+        const healed=this.coins>=3&&this.hearts<3;
+        if(healed){this.coins-=3;this.hearts=3;}
+        this.emit('dialogue',healed ? ['收下这瓶药水吧。','花了 3 枚金币，体力已经恢复了。'] :
+          ['小骑士，从木箱跳上草台，就能搭上吊板。','受伤了就来找我，3 枚金币能换一瓶回复体力的药水。']);
       }};
       return {label:''};
+    }
+    rideEnergy(x,y,floor){
+      if(this.transfer||this.transition)return;
+      const portal=floor==='exit';
+      this.transfer={x0:this.hero.x,y0:this.hero.y,x,y,floor,portal,age:0,fade:0};
+      this.hero.jumpBuffer=0;
+      this.hero.ground=null;this.hero.vx=0;this.hero.jumping=true;
+      this.emit('sound','gate');
+    }
+    updateEnergy(dt){
+      const ride=this.transfer,p=this.hero;
+      ride.age+=dt;
+      const f=clamp(ride.age/(ride.portal ? .80 : .94),0,1);
+      if(ride.portal){
+        // Fade in place at both ends. Only the light travels across the gap.
+        ride.fade=V.smooth(Math.min(f,1-f)/.25);
+        const travel=V.smooth((f-.25)/.50);
+        p.x=lerp(ride.x0,ride.x,travel);
+        p.y=lerp(ride.y0,ride.y,travel);
+        p.shadowY=p.y;
+      }else{
+        p.x=lerp(ride.x0,ride.x,V.smooth(f));
+        p.y=lerp(ride.y0,ride.y,V.smooth(f))-68*Math.sin(Math.PI*f);
+        p.vy=lerp(-425,425,f);p.shadowY=p.y+160;
+      }
+      if(f===1){
+        p.vy=0;p.ground=ride.floor;p.land=0;p.jumping=false;p.shadowY=p.y;
+        this.transfer=null;this.dustAt('land',p.x,p.y,1);
+      }
+    }
+    updatePuzzle(dt){
+      if(this.room!=='cave')return;
+      if(!this.gateOpen){
+        const aligned=Math.abs(this.boxX-672)<4;
+        this.pressure=approach(this.pressure,aligned?1:0,dt*3.5);
+        if(this.pressure===1){
+          this.gateOpen=true;this.boxX=672;this.note('压板已接通','gate');
+        }
+      }else if(this.power<1){
+        this.power=Math.min(1,this.power+dt*.85);
+        if(this.power===1)this.note('石门已开启，借蓝光登上石台','chime');
+      }
+    }
+    pushBox(p,oldX,dt){
+      if(this.room!=='cave'||p.y<=560-6*this.pressure||p.ground==='box')return;
+      const side=oldX<this.boxX?-1:1;
+      if((p.x-this.boxX)*side>=67)return;
+      if(!this.gateOpen&&p.ground==='road'){
+        const target=clamp(p.x-side*67,359,934);
+        this.boxX=approach(this.boxX,target,88*dt);
+        if(Math.abs(this.boxX-672)<4)this.boxX=672;
+      }
+      p.x=this.boxX+side*67;p.vx=(p.x-oldX)/dt;
     }
     breakCrate(){
       if(this.crateBroken)return;
@@ -227,26 +281,31 @@
       const down=(...keys)=>keys.some(k=>this.held.has(k));
       const press=(...keys)=>keys.some(k=>this.pressed.has(k));
       const direction=Number(down('ArrowRight','KeyD'))-Number(down('ArrowLeft','KeyA'));
+      if(press('Enter','Context')){
+        const interaction=this.context();
+        interaction.act?.();
+        if(interaction.dialogue){p.jumpBuffer=0;return;}
+      }
+      if(this.transition||this.transfer||p!==this.hero)return;
       if(press('Space','KeyW'))p.jumpBuffer=.135;
       p.jumpBuffer=Math.max(0,p.jumpBuffer-dt);
       p.coyote=p.ground ? .105 : Math.max(0,p.coyote-dt);
       const activeGround=p.ground;
-      if(p.ground==='cart'&&press('ArrowDown','KeyS')){
-        p.hang=!p.hang;p.y=p.hang?CART_Y+149:CART_Y;
-      }
       if(press('KeyX')&&p.slash>=1){p.slash=0;p.attackFacing=direction||p.facing;}
       const beforeSlash=p.slash;
-      p.slash=Math.min(1,p.slash+dt/.38);
-      if(beforeSlash<.36&&p.slash>=.36)this.sword();
+      p.slash=Math.min(1,p.slash+dt/V.attackDuration);
+      if(beforeSlash<V.strikePhase&&p.slash>=V.strikePhase)this.sword();
       p.land=Math.min(1,p.land+dt/.27);
-      if(press('ArrowUp','KeyE'))this.context().act?.();
-      if(this.transition)return;
-      if(p.hang){
-        p.x=clamp(p.x+direction*dt*73,this.cartX-60,this.cartX+60);
-        p.vx=0;p.shadowY=574;
-        if(direction)p.facing=direction;
-        if(p.jumpBuffer>0){p.hang=false;p.ground=null;p.coyote=0;p.jumpBuffer=0;p.vy=75;p.age=0;}
-        return;
+      if(this.bounce){
+        p.vx=0;p.jumpBuffer=0;
+        if(this.springAge<.115){
+          p.y=this.bounce.y+this.bounce.height*.32*this.springCompression;
+          p.shadowY=p.y;
+          return;
+        }
+        p.jumpSpeed=this.bounce.speed;p.vy=-p.jumpSpeed;p.ground=null;p.coyote=0;
+        p.jumping=true;p.age=0;p.land=1;this.bounce=null;
+        this.dustAt('launch',p.x,p.y,p.facing);this.emit('sound','jump');
       }
       const limit=this.running?251:148;
       p.vx=approach(p.vx,direction*limit,dt*(direction?(p.ground?1420:940):1900));
@@ -258,28 +317,28 @@
         this.emit('sound','jump');
       }
       const oldX=p.x,oldY=p.y;
-      p.x=clamp(p.x+p.vx*dt,20,W-19);
-      if(this.room==='forest'&&!this.gateOpen&&p.y<317&&p.y>168&&p.x>1874&&p.x<1911){
-        p.x=oldX<=1874?1874:1911;p.vx=0;
-      }
-      if(this.room==='cave'&&!this.gateOpen&&p.x>1718){p.x=1718;p.vx=0;}
+      p.x=clamp(p.x+p.vx*dt,20,rooms[this.room].w-19);
+      this.pushBox(p,oldX,dt);
+      if(this.room==='cave'&&p.y<362&&this.power<1&&p.x>1056){p.x=1056;p.vx=0;}
       const surfaces=this.surfaces;
       const origin=surfaces.find(q=>q.id===p.ground);
-      if(origin?.walk){
-        const side=surfaces.filter(s=>s.walk&&has(s,p.x)&&p.x>=s.x1-.4&&p.x<=s.x2+.4&&
-          Math.abs(xy(s,p.x)-oldY)<=29).sort((a,b)=>xy(a,p.x)-xy(b,p.x))[0];
-        if(side){p.ground=side.id;p.y=xy(side,p.x);p.vy=0;}
-        else if(has(origin,p.x)){p.y=xy(origin,p.x);p.vy=0;}
-        else p.ground=null;
-      }else if(origin&&has(origin,p.x)){
+      if(origin&&p.x>=origin.x1&&p.x<=origin.x2){
         p.y=xy(origin,p.x);p.vy=0;
-      }else p.ground=null;
+      }else if(origin?.walk){
+        // At the two switchbacks, select a flight by the landing just traversed.
+        const choices=surfaces.filter(s=>s.walk&&p.x>=s.x1&&p.x<=s.x2&&Math.abs(xy(s,p.x)-oldY)<10);
+        const preferred={turn:'returnSteps',returnTop:'terrace',terrace:'lastSteps'};
+        const next=choices.find(s=>s.id===preferred[origin.id])||choices[0];
+        if(next){p.ground=next.id;p.y=xy(next,p.x);p.vy=0;}
+        else if(has(origin,p.x))p.y=xy(origin,p.x);
+        else p.ground=null;
+      }else if(!origin||!has(origin,p.x))p.ground=null;
       if(!p.ground){
         p.age+=dt;p.vy=Math.min(820,p.vy+916*dt);
         p.y+=p.vy*dt;
         if(p.vy<0&&this.room==='forest'&&!this.crateBroken&&p.x>790&&p.x<836&&oldY>=505&&p.y<505)this.breakCrate();
         if(p.vy>=0){
-          const landing=surfaces.filter(s=>has(s,p.x)&&oldY<=xy(s,p.x)+1.2&&p.y>=xy(s,p.x))
+          const landing=surfaces.filter(s=>has(s,p.x)&&oldY<=(s.id==='lift'?this.platforms.lift.previous:xy(s,p.x))+1.2&&p.y>=xy(s,p.x))
             .sort((a,b)=>xy(a,p.x)-xy(b,p.x))[0];
           if(landing){
             if(p.vy>130&&!activeGround){
@@ -287,6 +346,9 @@
               this.dustAt('land',p.x,xy(landing,p.x),p.facing);
             }
             p.y=xy(landing,p.x);p.vy=0;p.ground=landing.id;p.age=0;p.jumping=false;
+            if(landing.id==='spring'||landing.id==='mushroom'){
+              this.springAge=0;this.bounce={speed:landing.id==='spring'?605:604,y:p.y,height:landing.id==='spring'?94:53};
+            }
           }
         }
       }
@@ -294,84 +356,98 @@
       const beforeStep=Math.floor(p.gait*2);
       p.gait+=Math.abs(p.x-oldX)/lerp(70,101,runMix(p.vx));
       if(activeGround&&p.ground&&p.land>.42&&Math.abs(p.vx)>24&&Math.floor(p.gait*2)>beforeStep){
-        const contact=fast?-17:21;
+        const contact=footstepX(fast,p.gait);
         this.dustAt(fast?'run':'walk',p.x+contact*p.facing,p.y,p.facing);
       }
       p.pace=approach(p.pace,clamp(Math.abs(p.vx)/limit,0,1),dt*7);
       const below=surfaces.map(s=>has(s,p.x)?xy(s,p.x):Infinity).filter(y=>y>=p.y-1.2);
-      p.shadowY=Math.min(578,...below);
+      p.shadowY=Math.min(rooms[this.room].fall,...below);
       p.blink=this.cooldown>.15&&Math.floor(this.cooldown*14)%2===0;
     }
     progress(dt){
       const p=this.hero;
-      if(this.room==='cave'){
-        if(p.x>=1990&&p.y<275&&this.gateOpen)this.leaveCave();
-      }else{
-        if(p.x>=650&&this.node<1)this.advance(1);
-        if(p.ground==='high'){
-          this.advance(2);this.setCheckpoint(768,325,'high','forest','水晶高台');
-        }
+      if(p.y>rooms[this.room].fall){this.respawn('落水 · 返回'+this.checkpoint.name);return;}
+      if(this.room==='forest'){
+        if(p.x>=650)this.advance(1);
+        if(p.ground==='high'){this.advance(2);this.setCheckpoint(768,325,'high','forest','水晶高台');}
         if(p.ground==='lift')this.advance(3);
-        if(p.ground==='pillar')this.advance(4);
-        if(p.ground==='cart')this.advance(5);
-        if(this.node>=5&&p.x>1797&&p.y<421&&p.ground&&p.ground!=='cart'){
-          this.cliffReached=true;this.advance(6);
-        }
-        if(this.cliffReached&&p.x>2024&&p.y>480&&!this.cameThroughCave)this.enterCave();
-        if(this.cameThroughCave&&this.gateOpen&&p.y<201&&Math.abs(p.x-1909)<33){
-          this.done=true;this.advance(8);this.emit('win',{gems:this.collected.size,coins:this.coins,time:this.time});
-        }
-        if(p.y>572)this.respawn('落水 · 返回'+this.checkpoint.name);
+        if(p.ground==='pillar'||p.ground==='cart')this.advance(4);
+        if(p.ground==='bank'&&p.x>1695){this.advance(5);this.setCheckpoint(1800,530,'bank','forest','晶矿入口');}
         const m=this.monster;
         if(m.alive){
-          m.x+=m.direction*55*dt;m.y=xy(forestFloor[4],m.x);
-          if(m.x<1470||m.x>1592)m.direction*=-1;
+          m.x+=m.direction*55*dt;
+          if(m.x<ax(670)||m.x>ax(1020))m.direction*=-1;
           m.flash=Math.max(0,m.flash-dt);
           if(this.cooldown<=0&&Math.abs(p.x-m.x)<36&&Math.abs(p.y-m.y)<31){
-            this.cooldown=1.1;this.hearts-=1;
+            this.cooldown=1.1;this.hearts--;
             p.vx=(p.x<m.x?-1:1)*175;p.vy=-220;p.ground=null;p.age=0;p.jumping=false;
             this.emit('sound','hit');
-            if(this.hearts<=0)this.respawn('体力耗尽 · 返回'+this.checkpoint.name);
+            if(this.hearts<=0){
+              this.failed=true;this.release();this.emit('fail');return;
+            }
           }
         }
-        this.coinDrops.forEach(coin=>{
+        for(const coin of this.coinDrops){
           if(!coin.taken&&Math.abs(coin.x-p.x)<24&&Math.abs(coin.y-(p.y-38))<46){
             coin.taken=true;this.coins++;this.emit('sound','chime');
           }
-        });
+        }
+      }else if(this.room==='summit'){
+        if(this.balloonAge===null&&Math.abs(p.x-1247)<42&&p.y>=372&&p.y<=504){
+          this.balloonAge=0;this.emit('sound','chime');
+        }
+        if(p.x>925&&p.ground){this.advance(8);this.visited.add('flag');}
+        if(this.gateOpen&&this.cameThroughCave&&Math.abs(p.x-1184)<31&&p.y>=137&&p.y<=225){
+          this.done=true;this.emit('win',{gems:this.collected.size,coins:this.coins,time:this.time});
+        }
       }
-      const pairs=this.room==='cave'?[[1170,356,6]]:
-        [[619,289,0],[669,289,1],[719,289,2],[1420,404,3],[1470,404,4],[1519,404,5]];
-      for(const [x,y,i] of pairs){
-        if(!this.collected.has(i)&&Math.abs(x-p.x)<36&&Math.abs(y-(p.y-37))<34){
-          this.collected.add(i);this.emit('sound','chime');
+      for(const jewel of V.crystals){
+        if(jewel.room!==this.room||this.collected.has(jewel.id))continue;
+        if(Math.abs(jewel.x-p.x)<31&&Math.abs(jewel.y-(p.y-44))<49){
+          this.collected.add(jewel.id);this.emit('sound','chime');
         }
       }
     }
+    retry(){
+      if(!this.failed)return;
+      this.failed=false;
+      this.respawn();
+    }
     update(dt){
+      if(this.failed||this.done)return;
       this.time+=dt;
       while(this.dust.length&&this.time-this.dust[0].at>.60)this.dust.shift();
-      if(this.done)return;
       if(this.transition){
         const change=this.transition;change.age+=dt;
-        if(change.age>=.27&&!change.moved){change.action();change.moved=true;}
-        if(change.age>=.60)this.transition=null;
+        if(change.age>=change.midpoint&&!change.moved){change.action();change.moved=true;}
+        if(change.age>=change.duration)this.transition=null;
         this.pressed.clear();return;
       }
-      if(this.pressed.has('KeyR')){this.respawn();this.pressed.clear();return;}
+      if(!this.transfer&&this.pressed.has('KeyR')){this.respawn();this.pressed.clear();return;}
       this.cooldown=Math.max(0,this.cooldown-dt);
-      this.updatePlatforms(dt);this.move(dt);this.progress(dt);
-      this.hint=this.context().label;
+      this.springAge+=dt;
+      if(this.balloonAge!==null)this.balloonAge+=dt;
+      this.updatePlatforms(dt);
+      if(this.transfer)this.updateEnergy(dt);else this.move(dt);
+      this.updatePuzzle(dt);
+      if(!this.transition)this.progress(dt);
+      this.checkPassages();
       this.pressed.clear();
     }
     motion(t){
       const p=this.hero;
-      const facing=p.slash<1?p.attackFacing:Math.abs(p.vx)>22?Math.sign(p.vx):p.facing;
+      const attacking=p.slash<1;
+      const facing=attacking?p.attackFacing:Math.abs(p.vx)>22?Math.sign(p.vx):p.facing;
       const airborne=p.jumping ? clamp((p.vy+p.jumpSpeed)/(p.jumpSpeed*2),0,1) : lerp(.70,1,clamp(p.age/.40,0,1));
-      return {time:t,gait:p.gait,pace:p.pace,runMix:runMix(p.vx),facing, dust:this.dust, dustTime:this.time,
-        jump:p.ground||p.hang?null:airborne,airBlend:p.jumping?1:clamp(p.age/.13,0,1),
-        land:p.land,slash:p.slash,hang:p.hang};
+      const jump=(p.ground||this.transfer?.portal) ? null : airborne;
+      let clip=null;
+      if(attacking)clip='attack';
+      else if(jump!==null||p.land<1)clip='jump';
+      else if(Math.abs(p.vx)>174)clip='run';
+      else if(Math.abs(p.vx)>8)clip='walk';
+      return {time:t,gait:p.gait,pace:p.pace,runMix:runMix(p.vx),facing,dust:this.dust,dustTime:this.time,
+        jump,land:p.land,slash:p.slash,clip,opacity:1-(this.transfer?.fade??0)};
     }
   }
-  Object.assign(V,{Level,caveSteps,names,task,makeDust});
+  Object.assign(V,{Level,makeDust,footstepX});
 })();

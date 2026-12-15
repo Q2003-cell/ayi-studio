@@ -3,10 +3,11 @@ window.Valley = window.Valley || {};
 (() => {
   const files = {
     body:'body.png', feather:'feather.png', cape:'cape.png', legFar:'legFar.png',
-    legNear:'legNear.png', pack:'pack.png', sword:'sword.png', tunic:'tunic.webp',
-    upperArm:'upper-arm.webp', forearm:'forearm.webp', glove:'glove.webp',
-    thigh:'thigh.webp', shin:'shin.webp', bootFar:'boot-far.webp', bootNear:'boot-near.webp',
-    head:'hood-head.webp'
+    legNear:'legNear.png', pack:'pack.png', sword:'sword.png',
+    thigh:'thigh.webp', shin:'shin.webp', walkBody:'walk-body.webp', walkHand:'walk-hand.webp',
+    walkSword:'walk-sword.webp', walkCape:'walk-cape.webp', walkNear:'walk-near.webp', walkFar:'walk-far.webp',
+    attackFrames:'attack-frames.webp', walkFrames:'walk-frames.webp',
+    jumpFrames:'jump-frames.webp', runFrames:'run-frames.webp'
   };
   const clamp = (n,a,b) => Math.max(a,Math.min(b,n));
   const lerp = (a,b,t) => a+(b-a)*t;
@@ -23,47 +24,51 @@ window.Valley = window.Valley || {};
   const rigImages=Promise.all(Object.entries(files).map(async ([key,file])=>[key,await image(file)])).then(Object.fromEntries);
 
   // All targets are relative to the feet contact plane. Positive values point downward.
-  const rest={hipX:0,hipY:-40.7,lean:.025,head:0,
-    leftX:-4,leftY:0,leftFoot:0,rightX:5,rightY:0,rightFoot:0,
-    leftHandX:10,leftHandY:-45,rightHandX:14,rightHandY:-44,sword:-.49};
+  // Crop pivots are measured on the 560 x 512 standing pose, at half the atlas scale.
+  const pixel=.305;
+  const hipRow=359;
   const legs={
     left:{hipX:-3,hipY:0,thigh:18,shin:17},
     right:{hipX:3,hipY:0,thigh:18.2,shin:17}
   };
-  const boot={width:20,height:14,anchorX:.39,anchorY:.59};
-  const airKeys=[
-    {at:0,hipY:-29,lean:.10,leftX:4,rightX:-9,leftHandX:10,rightHandX:20,rightHandY:-38},
-    {at:.16,hipY:-30,lean:.20,head:-.06,leftX:-14,leftY:-9,leftFoot:.39,rightX:15,rightY:-14,rightFoot:-.42,
-      leftHandX:-4,leftHandY:-34,rightHandX:22,rightHandY:-46,sword:-.9},
-    {at:.43,hipX:3,hipY:-29,lean:.24,head:-.13,leftX:-17,leftY:-10,leftFoot:.6,
-      rightX:23,rightY:-20,rightFoot:-.38,leftHandX:-4,leftHandY:-30,rightHandX:29,rightHandY:-48,sword:-.72},
-    {at:.69,hipX:1,hipY:-29,lean:.12,head:-.05,leftX:3,leftY:-4,leftFoot:.30,
-      rightX:15,rightY:-8,rightFoot:-.20,leftHandX:-8,leftHandY:-36,rightHandX:22,rightHandY:-38,sword:-.51},
-    {at:1,hipX:0,hipY:-29,lean:.05,leftX:-10,rightX:12,leftHandX:-9,leftHandY:-35,rightHandX:20,rightHandY:-32,sword:-.46}
-  ];
-  const slashKeys=[
-    {at:0},
-    {at:.17,hipX:-6,hipY:-24,lean:-.15,head:.08,leftX:13,rightX:-18,rightFoot:-.11,
-      leftHandX:12,leftHandY:-31,rightHandX:-9,rightHandY:-45,sword:-1.88},
-    {at:.39,hipX:8,hipY:-22,lean:.46,head:.05,leftX:18,rightX:-20,rightFoot:-.25,
-      leftHandX:-9,leftHandY:-33,rightHandX:50,rightHandY:-35,sword:.06},
-    {at:.58,hipX:8,hipY:-23,lean:.44,head:.11,leftX:20,rightX:-19,rightFoot:-.25,
-      leftHandX:-7,leftHandY:-35,rightHandX:47,rightHandY:-31,sword:.28},
-    {at:.80,hipX:4,hipY:-26,lean:.17,head:.03,leftX:12,rightX:-12,rightFoot:-.16,
-      leftHandX:3,leftHandY:-34,rightHandX:28,rightHandY:-29,sword:.12},
-    {at:1}
-  ];
-  const fields=Object.keys(rest);
-  function blend(a,b,amount){
-    const out={};
-    for(const key of fields)out[key]=lerp(a[key]??rest[key],b[key]??rest[key],amount);
-    return out;
+  const boots={
+    left:{name:'walkNear',width:65*pixel,height:66*pixel,anchorX:.48,anchorY:.69},
+    right:{name:'walkFar',width:77*pixel,height:64*pixel,anchorX:.39,anchorY:.68}
+  };
+  // Timelines use the original video frame numbers. Atlas cells start at zero.
+  const strikePhase=.36,attackDuration=.72;
+  const attackKeys=[[0,18],[.12,23],[.20,29],[.28,35],[.32,37],
+    [strikePhase,40],[.43,43],[.53,55],[.62,67],[.74,72],[.9,79],[1,84]];
+  const flightKeys=[[0,31],[.08,34],[.20,41],[.36,47],[.5,53],
+    [.66,62],[.82,69],[.94,73],[1,75]];
+  const landingKeys=[[0,76],[.15,80],[.34,86],[.62,94],[1,105]];
+
+  function trackFrame(keys,phase){
+    const right=keys.findIndex(([at])=>at>=phase);
+    if(right<0)return keys[keys.length-1][1];
+    if(right===0)return keys[0][1];
+    const [from,value]=keys[right-1],[to,target]=keys[right];
+    return Math.round(lerp(value,target,(phase-from)/(to-from)));
   }
-  function sample(keys,t){
-    const right=keys.findIndex(k=>k.at>=t);
-    if(right<=0)return {...rest,...keys[0]};
-    const a=keys[right-1],b=keys[right];
-    return blend(a,b,smooth((t-a.at)/(b.at-a.at)));
+  function atlasCell(state){
+    if(state.clip==='walk')return Math.floor(fraction(state.gait)*27);
+    if(state.clip==='run'){
+      // One 17-frame cycle per stride. Frames 100 and 109 make foot contact.
+      return Math.floor(fraction(state.gait)*17+2.5)%17;
+    }
+    if(state.clip==='attack')return trackFrame(attackKeys,state.slash)-18;
+    if(state.crouch!=null)return Math.round(state.crouch*16);
+    if(state.jump!=null)return trackFrame(flightKeys,state.jump)-14;
+    return trackFrame(landingKeys,state.land)-14;
+  }
+  function drawAction(ctx,imgs,state){
+    const sheet=imgs[state.clip+'Frames'];
+    const cell=atlasCell(state);
+    const column=cell%8,row=Math.floor(cell/8);
+    // All four clips share a foot pivot. The jump video has a closer crop.
+    const scale=state.clip==='jump' ? .545 : 2*pixel;
+    ctx.drawImage(sheet,column*280,row*256,280,256,-140*scale,-246*scale,280*scale,256*scale);
+    if(state.clip==='attack')slashEffect(ctx,point(35,-44),state.slash);
   }
   function stride(phase,runMix,pace){
     const step=fraction(phase);
@@ -81,55 +86,30 @@ window.Valley = window.Valley || {};
     return [lerp(-track,track,smooth(swing))*pace,-lerp(10,16,runMix)*lift*pace,roll*pace];
   }
   function pose(state) {
-    const {time=0,gait=0,pace=0,run=false,jump=null,land=1,slash=1,hang=false}=state;
+    if(state.clip)return null;
+    const {time=0,gait=0,pace=0,hang=false,runMix=0}=state;
     const angle=gait*TAU;
-    const runMix=state.runMix??(run?1:0);
     const [leftX,leftY,leftFoot]=stride(gait+.5,runMix,pace);
     const [rightX,rightY,rightFoot]=stride(gait,runMix,pace);
-    let p={...rest,leftX:leftX-4*(1-pace),leftY,leftFoot,rightX:rightX+5*(1-pace),rightY,rightFoot,
+    const breath=(1-pace)*Math.sin(time*2.7);
+    const swing=pace*Math.cos(angle-.25);
+    const p={
+      leftX:leftX-11.5*(1-pace),leftY,leftFoot,
+      rightX:rightX+8*(1-pace),rightY,rightFoot,
       hipX:pace*lerp(.6,4.1,runMix),
-      hipY:lerp(rest.hipY,-33.6,runMix)-pace*lerp(.7,2.4,runMix)*Math.sin(angle*2+.6),
-      lean:pace*lerp(.045,.27,runMix),head:-.07*pace+Math.sin(angle*2)*.04*pace,
-      leftHandX:7+Math.cos(angle)*lerp(9,14,runMix)*pace,leftHandY:-34-Math.sin(angle)*4*pace,
-      rightHandX:16-Math.cos(angle)*lerp(8,12,runMix)*pace,rightHandY:-34+Math.sin(angle)*5*pace,
-      sword:-.50+Math.sin(angle-.6)*.21*pace};
-    p.hipY=reachableHipHeight(p);
-    const shoulderRise=p.hipY+28;
-    p.leftHandY+=shoulderRise;
-    p.rightHandY+=shoulderRise;
-    let capeLift=pace*lerp(.22,.43,runMix)+Math.sin(time*7-gait*.64)*.08;
-    let packLean=.15*pace*Math.sin(angle-.93), featherLean=.09*Math.sin(time*5.6-angle*.3), lagY=0;
-    if(jump!==null){
-      const q=clamp(jump,0,1);
-      const blendIn=state.airBlend??1;
-      p=blend(p,sample(airKeys,q),blendIn*smooth(q/.12));
-      capeLift+=blendIn*(.58*Math.sin(q*Math.PI)-.25*smooth((q-.70)/.30));
-      packLean+=blendIn*.18*Math.sin((q-.08)*TAU);
-      featherLean+=blendIn*.19*Math.sin(q*2.8+.2);
-    }else if(land<1){
-      const dip=1-smooth(land/.70);
-      const lag=Math.sin(Math.PI*smooth((land-.13)/.87));
-      const weight=1-smooth((land-.35)/.65);
-      p=blend(p,{...rest,hipY:-29+9*dip,hipX:3*dip,lean:.19*dip,head:.13*dip,leftX:-10,rightX:12,
-        rightHandX:20,rightHandY:-31,leftHandX:-6,leftHandY:-29},weight);
-      lagY=-9*dip+5*lag;capeLift-=.46*lag;packLean-=.30*lag;
-    }
+      hipY:-40.7-.7*pace*Math.sin(angle*2+.6),
+      lean:pace*lerp(.045,.17,runMix),
+      rise:-.85*breath,
+      armAngle:-.39*swing+.025*breath,
+      swordAngle:.22*swing-.035*breath,
+      capeLift:.21*pace+.075*Math.sin(time*4.3-angle*.4)
+    };
     if(hang){
-      p={...p,hipY:-31,lean:.21,leftX:-13,leftY:-6,rightX:10,rightY:-8,leftHandX:9,leftHandY:-51,
-        rightHandX:21,rightHandY:-59,sword:.20};capeLift+=.2;
+      return {...p,hipY:-31,lean:.18,leftX:-13,leftY:-6,rightX:10,rightY:-8,
+        armAngle:-1.8,swordAngle:-.6,capeLift:.34};
     }
-    if(slash<1){
-      const q=clamp(slash,0,1);
-      const weight=smooth(q/.13)*(1-smooth((q-.72)/.28));
-      const strike=sample(slashKeys,q);
-      if(jump!==null){
-        strike.leftX=p.leftX;strike.rightX=p.rightX;strike.leftY=p.leftY;strike.rightY=p.rightY;
-      }
-      p=blend(p,strike,weight);
-      const follow=smooth((q-.23)/.30)*(1-smooth((q-.52)/.42));
-      capeLift+=.55*follow;packLean-=.27*follow;lagY-=3.5*follow;featherLean+=.20*follow;
-    }
-    return {...p,capeLift,packLean,featherLean,lagY};
+    p.hipY=reachableHipHeight(p);
+    return p;
   }
   const point=(x,y)=>({x,y});
   const offset=(p,x,y,a)=>point(p.x+x*Math.cos(a)-y*Math.sin(a),p.y+x*Math.sin(a)+y*Math.cos(a));
@@ -146,6 +126,7 @@ window.Valley = window.Valley || {};
     };
   }
   function ankleTarget(p,side){
+    const boot=boots[side];
     const angle=p[side+'Foot'];
     const contactX=boot.width*(angle<0?-boot.anchorX:1-boot.anchorX)*.88;
     const sole=boot.height*(1-boot.anchorY)*.96;
@@ -173,18 +154,22 @@ window.Valley = window.Valley || {};
     return chain(hipJoint(p,side),ankleTarget(p,side),limb.thigh,limb.shin,-1);
   }
   function skeleton(p){
-    const hip=point(p.hipX,p.hipY);
-    const neck=offset(hip,-1,-22.5,p.lean);
-    const shoulder=offset(hip,-3.5,-17,p.lean);
-    const otherShoulder=offset(hip,9,-17,p.lean);
-    const leftLeg=legChain(p,'left');
-    const rightLeg=legChain(p,'right');
-    const leftArm=chain(otherShoulder,point(p.leftHandX,p.leftHandY),12,12,1);
-    const rightArm=chain(shoulder,point(p.rightHandX,p.rightHandY),14,15,1);
-    return {hip,neck,leftLeg,rightLeg,leftArm,rightArm};
+    const hip=point(p.hipX,p.hipY+p.rise);
+    const local=(x,y)=>offset(hip,(x-280)*pixel,(y-hipRow)*pixel,p.lean);
+    const arm=(start,angle,elbowX,elbowY,handX,handY)=>({
+      start,angle,
+      joint:offset(start,elbowX*pixel,elbowY*pixel,angle),
+      end:offset(start,handX*pixel,handY*pixel,angle)
+    });
+    return {
+      hip,neck:local(277,311),cape:local(191,354),
+      leftLeg:legChain(p,'left'),rightLeg:legChain(p,'right'),
+      leftArm:arm(local(255,340),p.lean+p.armAngle,-13,29,-22,59),
+      rightArm:arm(local(320,350),p.lean+p.swordAngle,9,20,29,31)
+    };
   }
   function slashEffect(ctx,hand,t){
-    const life=smooth((t-.25)/.11)*(1-smooth((t-.47)/.26));
+    const life=smooth((t-.30)/(strikePhase-.30))*(1-smooth((t-.54)/.23));
     if(life<=0)return;
     ctx.save();
     ctx.translate(hand.x+14,hand.y+3);ctx.rotate(-.12);ctx.scale(.87,.90);
@@ -205,6 +190,11 @@ window.Valley = window.Valley || {};
   function paintRig(ctx,imgs,p,feetX,feetY,scale=1,facing=1,state={}) {
     ctx.save();
     ctx.translate(feetX,feetY);ctx.scale(scale*facing,scale);
+    if(state.clip){
+      drawAction(ctx,imgs,state);
+      ctx.restore();
+      return;
+    }
     const b=skeleton(p);
     function part(name,at,w,h,ox,oy,rot=0){
       ctx.save();ctx.translate(at.x,at.y);ctx.rotate(rot);
@@ -216,27 +206,27 @@ window.Valley = window.Valley || {};
       const h=length+top+bottom;
       part(name,boneA,w,h,.50,top/h,Math.atan2(dy,dx)-Math.PI/2);
     }
-    function leg(bone,name,angle){
+    function leg(bone,boot,angle){
       skin('shin',bone.joint,bone.end,10,4,2);
       skin('thigh',bone.start,bone.joint,13,4,2);
-      part(name,bone.end,boot.width,boot.height,boot.anchorX,boot.anchorY,angle);
+      part(boot.name,bone.end,boot.width,boot.height,boot.anchorX,boot.anchorY,angle);
     }
-    function arm(bone,handAngle,weapon){
-      skin('forearm',bone.joint,bone.end,9,3.4,2);
-      skin('upperArm',bone.start,bone.joint,12.5,3.8,3.1);
-      if(weapon)part('sword',bone.end,32,13,.20,.48,p.sword);
-      part('glove',bone.end,10.8,11,.43,.51,handAngle);
+    // Match the cuts in tools/walk_parts.py. Rotate around the attachment
+    // inside each cut, keeping the hand, guard and blade together.
+    function piece(name,joint,pivotX,pivotY,angle){
+      ctx.save();
+      ctx.translate(joint.x,joint.y);
+      ctx.rotate(angle);
+      ctx.scale(pixel,pixel);
+      ctx.drawImage(imgs[name],-pivotX,-pivotY);
+      ctx.restore();
     }
-    ctx.globalAlpha=.82;leg(b.leftLeg,'bootFar',p.leftFoot);arm(b.leftArm,.20,false);ctx.globalAlpha=1;
-    part('cape',offset(b.hip,-10,-19+p.lagY,p.lean),42,23,.89,.33,p.capeLift+p.lean*.35);
-    part('pack',offset(b.hip,-16,-14+p.lagY,p.lean),24,28,.58,.48,p.lean+p.packLean);
-    leg(b.rightLeg,'bootNear',p.rightFoot);
-    part('tunic',b.hip,32,31,.53,.85,p.lean);
-    const headAngle=p.lean*.35+p.head;
-    part('head',b.neck,57,44,.54,.91,headAngle);
-    part('feather',offset(b.neck,-10,-28,headAngle),29,32,.83,.84,headAngle+p.featherLean);
-    arm(b.rightArm,p.sword*.62,true);
-    if(state.slash<1)slashEffect(ctx,b.rightArm.end,state.slash);
+    piece('walkCape',b.cape,73,24,p.lean+p.capeLift);
+    leg(b.rightLeg,boots.right,p.rightFoot);
+    leg(b.leftLeg,boots.left,p.leftFoot);
+    piece('walkSword',b.rightArm.start,7,66,b.rightArm.angle);
+    piece('walkBody',b.hip,160,hipRow-116,p.lean);
+    piece('walkHand',b.leftArm.start,49,20,b.leftArm.angle);
     if(state.showBones){
       ctx.strokeStyle='#1c706d';ctx.fillStyle='#8dfff3';ctx.lineWidth=1.25;
       const line=(...pts)=>{
@@ -245,7 +235,7 @@ window.Valley = window.Valley || {};
         ctx.stroke();
         for(const v of pts){ctx.beginPath();ctx.arc(v.x,v.y,1.75,0,TAU);ctx.fill();ctx.stroke();}
       };
-      line(b.hip,b.neck,offset(b.neck,0,-22,headAngle));
+      line(b.hip,b.neck,offset(b.neck,0,-22,p.lean));
       for(const joint of [b.leftLeg,b.rightLeg,b.leftArm,b.rightArm])line(joint.start,joint.joint,joint.end);
     }
     ctx.restore();
@@ -280,5 +270,5 @@ window.Valley = window.Valley || {};
     }
     ctx.restore();
   }
-  Object.assign(Valley,{clamp,lerp,smooth,TAU,image,rigImages,pose,skeleton,paintRig,paintDust,partNames:names});
+  Object.assign(Valley,{clamp,lerp,smooth,TAU,image,rigImages,pose,skeleton,paintRig,paintDust,strikePhase,attackDuration,partNames:names});
 })();
