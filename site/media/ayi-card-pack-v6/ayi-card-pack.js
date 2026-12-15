@@ -7,7 +7,43 @@ const styles = ":host{display:block;min-width:0;width:100%;isolation:isolate;con
 const embeddedFiles = null;
 const demo = source.hasAttribute('data-demo');
 const base = embeddedFiles ? null : new URL('assets/',source.src || location.href);
-const file = key => embeddedFiles ? embeddedFiles[key] : new URL(key,base).href;
+const file = (key, retryToken) => {
+ if(embeddedFiles)return embeddedFiles[key];
+ const url=new URL(key,base);url.searchParams.set('v','20261215-loadfix');
+ if(retryToken)url.searchParams.set('_retry',retryToken);
+ return url.href;
+};
+const imagePromises=new Map();
+function preloadImage(key,retryToken){
+ const src=file(key,retryToken);
+ if(imagePromises.has(src))return imagePromises.get(src);
+ const promise=new Promise((resolve,reject)=>{
+  const image=new Image();let settled=false;
+  const finish=error=>{
+   if(settled)return;settled=true;clearTimeout(timer);
+   if(error)reject(error);else resolve(src);
+  };
+  const timer=setTimeout(()=>finish(new Error('卡片图片加载超时')),12000);
+  image.onload=()=>{
+   if(typeof image.decode==='function')image.decode().then(()=>finish(),finish);
+   else finish();
+  };
+  image.onerror=()=>finish(new Error('卡片图片加载失败'));
+  image.decoding='async';image.src=src;
+ });
+ const cached=promise.catch(error=>{imagePromises.delete(src);throw error;});
+ imagePromises.set(src,cached);
+ return cached;
+}
+async function preloadImages(keys){
+ let lastError;
+ for(let attempt=0;attempt<2;attempt++){
+  const retryToken=attempt?String(Date.now()):'';
+  try{await Promise.all([...new Set(keys)].map(key=>preloadImage(key,retryToken)));return;}
+  catch(error){lastError=error;}
+ }
+ throw lastError||new Error('卡片图片加载失败');
+}
 const cards = cfg.cards;
 const STORE = demo ? 'ayi.card.demo.2' : 'ayi.card.collection.2';
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -298,13 +334,15 @@ class Pack extends HTMLElement{
    const previousAria=intro.getAttribute('aria-live');
    intro.setAttribute('aria-live','polite');
    if(intro!==$('.sub'))$('.sub').hidden=true;
+    const entryImages=[cfg.pack.sealed,cfg.pack.top,cfg.pack.body,cfg.cardBack];
    if(this.hasAttribute('wide')){
+      entryImages.push(cards[1].fullArtImage,cards[4].fullArtImage);
      $('.preview.left').src=file(cards[1].fullArtImage);
      $('.preview.right').src=file(cards[4].fullArtImage);
    }
    $('.pouch').src=file(cfg.pack.body);seal.src=file(cfg.pack.top);
    pack.style.setProperty('--pack','url("'+file(cfg.pack.sealed)+'")');
-   let phase='sealed',drag=null,hand=[],uncovered=new Set(),blockClick=false,batch=false;
+    let phase='loading',drag=null,hand=[],uncovered=new Set(),blockClick=false,batch=false;
    const say=s=>intro.textContent=s;
    let justCompleted=false;
    const count=()=>{
@@ -317,7 +355,19 @@ class Pack extends HTMLElement{
    const showSound=()=>shadow.querySelectorAll('.sound,.sound-small').forEach(b=>{
      b.innerHTML=soundIcon(audible);b.setAttribute('aria-label',audible?'关闭音效':'开启音效');b.setAttribute('aria-pressed',String(audible));
    });
-   showSound();count();say('拆一包，看看我的 AI 作品。');action('拆一包');
+    showSound();count();say('正在准备卡包…');action('正在准备');btn.disabled=true;pack.disabled=true;
+    async function prepareEntryAssets(){
+     phase='loading';btn.disabled=true;pack.disabled=true;action('正在准备');say('正在准备卡包…');
+     try{await preloadImages(entryImages)}
+     catch(error){
+      if(!self.isConnected)return;
+      console.warn('[ayi-card-pack] 卡包素材加载失败',error);
+      phase='asset-error';btn.disabled=false;pack.disabled=true;action('重试加载');say('卡包素材暂时没有加载成功，点击重试。');
+      return;
+     }
+     if(!self.isConnected||signal.aborted)return;
+     phase='sealed';btn.disabled=false;pack.disabled=false;action('拆一包');say('拆一包，看看我的 AI 作品。');
+    }
    shadow.querySelectorAll('.sound,.sound-small').forEach(b=>events(b,'click',()=>{audible=!audible;sound([622,932]);showSound()}));
    const fx=createBursts(stage,$('.burst-layer'));
    function photoGlare(node,c,isPhoto){
@@ -376,11 +426,22 @@ class Pack extends HTMLElement{
     highlight(el,17);
     slot.append(el);fan.append(slot);
    }
-   function tear(){
-    if(phase!=='sealed'||modal.open)return;
-    const viaKeyboard=!!shadow.activeElement?.matches(':focus-visible');
-    phase='opening';hand=deal();count();uncovered=new Set(run.pending.up);main.classList.add('opening');btn.disabled=true;pack.disabled=true;$('.book').disabled=true;
-    sound([330,440,659]);say(uncovered.size?'接着翻完上一包吧。':'拆开啦，选一张翻翻看。');
+    async function prepareHand(viaKeyboard=false){
+     if(phase!=='sealed'&&phase!=='card-error')return;
+     phase='preloading';
+     if(!hand.length){hand=deal();count();sound([330,440,659]);}
+     btn.disabled=true;pack.disabled=true;$('.book').disabled=true;
+     say('正在准备这次抽到的卡面…');
+     try{await preloadImages(hand.flatMap(card=>[card.backImage,card.fullArtImage]))}
+     catch(error){
+      if(!self.isConnected||signal.aborted)return;
+      console.warn('[ayi-card-pack] 抽卡图片加载失败',error);
+      phase='card-error';btn.disabled=false;pack.disabled=true;$('.book').disabled=false;action('重试卡面');say('卡面暂时没有加载成功，点击重试。');
+      return;
+     }
+     if(!self.isConnected||signal.aborted)return;
+     phase='opening';uncovered=new Set(run.pending.up);main.classList.add('opening');$('.book').disabled=true;
+     say(uncovered.size?'接着翻完上一包吧。':'拆开啦，选一张翻翻看。');
     const left=pack.style.getPropertyValue('--edge')==='5%';
     if(!motion.matches)seal.animate([{transform:getComputedStyle(seal).transform,opacity:1},{transform:'translate('+ (left?-80:80)+'%,-17%) rotate('+(left?-32:32)+'deg)',opacity:0}],{duration:440,easing:'ease-out',fill:'forwards'});
     fx.play(pack,'pack');fan.replaceChildren();hand.forEach(place);
@@ -391,6 +452,10 @@ class Pack extends HTMLElement{
       wrap.hidden=true;main.classList.remove('opening');phase='spread';btn.disabled=false;$('.book').disabled=false;action('全部翻开');
       if(viaKeyboard&&!modal.open&&document.activeElement===document.body)fan.querySelector('.card')?.focus({preventScroll:true});
     },930);
+   }
+   function tear(){
+    if(phase!=='sealed'||modal.open)return;
+    prepareHand(!!shadow.activeElement?.matches(':focus-visible'));
    }
    function reset(){
     fx.stop();justCompleted=false;$('.book').classList.remove('celebrate');phase='sealed';wrap.hidden=false;fan.hidden=true;fan.replaceChildren();hand=[];uncovered.clear();
@@ -423,6 +488,8 @@ class Pack extends HTMLElement{
    events(pack,'pointerleave',()=>untilt(pack));
    events(pack,'click',e=>{if(!blockClick||e.detail===0)tear()});
    events(btn,'click',()=>{
+      if(phase==='asset-error'){prepareEntryAssets();return}
+      if(phase==='card-error'){prepareHand();return}
      if(phase==='sealed'){tear();return}
      if(phase!=='spread')return;
      if(uncovered.size===3){reset();return}
@@ -436,6 +503,7 @@ class Pack extends HTMLElement{
        if(i===rest.length-1)$('.book').disabled=false;
      },i*155));
    });
+    prepareEntryAssets();
    function openModal(title,caption){
      modal.innerHTML='<div class="bar"><h2>'+title+'</h2><span class="badge">'+caption+'</span><button type="button" class="icon" aria-label="关闭">'+closeIcon+'</button></div>';
      modal.setAttribute('aria-label',title);

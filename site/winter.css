@@ -52,7 +52,23 @@ body.night .logo img { filter: drop-shadow(0 0 2.2px #fff1d7a6) drop-shadow(0 1p
   .topbar { --cloud-width: clamp(64px, 10vw, 104px); }
 }
 @media (max-width: 760px) {
-  .topbar .nav { flex: 1 1 auto; max-width: none; }
+  .topbar {
+    display: grid;
+    grid-template-columns: var(--cloud-width) minmax(0, 1fr) auto;
+    gap: 6px;
+  }
+  .topbar .nav {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    margin: 0;
+    flex: initial;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+  }
+  .topbar .tools { flex: 0 0 auto; }
 }
 @media (max-width: 640px) {
   .topbar { --cloud-width: clamp(48px, 13vw, 76px); gap: 6px; }

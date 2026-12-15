@@ -68,6 +68,11 @@ body.dragging #gl{cursor:grabbing}
 #loader .pct small{position:absolute;left:100%;bottom:.2em;font-size:18px;color:var(--accent);margin-left:2px}
 #loader .ltxt{margin-top:22px;text-align:center;font-size:17px}
 #loader .lsub{color:var(--muted);font-size:12px;letter-spacing:.14em;text-transform:uppercase;position:absolute;bottom:26px;left:0;right:0;text-align:center}
+.load-actions{width:min(360px,calc(100vw - 48px));margin:18px auto 0;text-align:center}
+.load-error{margin:0 0 14px;color:#8d4037;font-size:14px;line-height:1.6}
+.load-actions button{min-height:42px;margin:4px;padding:9px 16px;border:0;border-radius:999px;background:var(--ink);color:#fff;font-weight:700}
+.load-actions button.secondary{background:rgba(28,35,66,.08);color:var(--ink)}
+#loader.failed .ring{opacity:.7}
 
 @media(max-height:440px){
   #loader .ring{width:clamp(140px,44vh,192px);height:auto;aspect-ratio:1}
@@ -289,8 +294,13 @@ body.flat #gl,body.flat #labels{display:none}
 .wk .wtags i{font-style:normal;font-size:12px;padding:3px 10px;border-radius:999px;background:rgba(255,255,255,.7);color:var(--ink)}
 .wk.dark .wtags i{background:rgba(255,255,255,.14);color:#F6F3EC}
 .wk .wnote{font-family:var(--f-hand-cn);color:var(--accent);font-size:16px}
-.media{position:relative;border-radius:16px;overflow:hidden;background:#000;aspect-ratio:16/9}
+.media{position:relative;border-radius:16px;overflow:hidden;background:color-mix(in srgb,var(--wbg,#EEE9E0) 78%,#fff);aspect-ratio:16/9}
 .media img,.media video{width:100%;height:100%;object-fit:cover;display:block}
+#pbody .image-loading{position:relative;isolation:isolate}
+#pbody .image-loading::after{content:"图片加载中";position:absolute;inset:0;z-index:3;display:grid;place-items:center;color:#777466;font-size:13px;background:linear-gradient(110deg,rgba(244,238,230,.82) 25%,rgba(255,255,255,.96) 46%,rgba(244,238,230,.82) 67%);background-size:220% 100%;animation:imageShimmer 1.4s ease-in-out infinite;pointer-events:none}
+@keyframes imageShimmer{to{background-position-x:-220%}}
+#pbody img[data-load-state="pending"]{opacity:0}
+#pbody img[data-load-state="ready"]{opacity:1;transition:opacity .24s ease}
 .wk.feat .media{flex:0 0 46%}
 .wk.feat .wtx{flex:1}
 .media.phone{flex:none!important;width:200px;aspect-ratio:9/16;border:7px solid var(--ink);border-radius:30px;rotate:3deg;transition:rotate .4s}
@@ -302,19 +312,26 @@ body.flat #gl,body.flat #labels{display:none}
 .media .play-cover span{padding:8px 14px;border-radius:999px;background:rgba(255,253,249,.95)}
 .media .play-cover:hover span,.media .play-cover:focus-visible span{background:var(--lime)}
 .media .play-cover:focus-visible{outline:3px solid var(--lime);outline-offset:-3px}
+.media[data-video-state="buffering"]::after{content:"正在缓冲…";position:absolute;top:12px;right:12px;z-index:2;padding:5px 9px;border-radius:999px;background:rgba(255,253,249,.9);color:var(--ink);font-size:12px}
 .media[data-v] video{position:absolute;inset:0;object-fit:contain}
 .gal{display:flex;gap:10px;height:220px}
 .gal button{border:0;padding:0;border-radius:14px;overflow:hidden;flex:var(--ar,1) 1 0;min-width:0;position:relative}
 .gal img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .4s}
 .gal button:hover img{transform:scale(1.05)}
 .wlink{display:inline-flex;gap:6px;align-items:center;font-weight:700;font-size:13px;text-decoration:none;background:var(--ink);color:#fff;border-radius:999px;padding:7px 14px;align-self:flex-start}
-.imgmiss{width:100%;height:100%;min-height:120px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:repeating-linear-gradient(45deg,rgba(28,35,66,.05) 0 10px,transparent 10px 20px),#F4EEE6;color:#636C8C;font-size:13px;font-weight:600;text-align:center;padding:10px}
+.imgmiss{width:100%;height:100%;min-height:120px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:0;background:#F4EEE6;color:#636C8C;font-family:inherit;font-size:13px;font-weight:600;line-height:1.5;text-align:center;padding:10px}
+.imgmiss.retry{cursor:pointer}
+.imgmiss.retry:hover{background:#EEE6D9}
 .imgmiss.up{border:2px dashed var(--accent);color:var(--accent);cursor:pointer;font:inherit;font-weight:700;border-radius:inherit}
 .imgmiss.up:hover{background:repeating-linear-gradient(45deg,rgba(226,67,79,.08) 0 10px,transparent 10px 20px),#FFF4F4}
-.imgmiss small{font-weight:400;font-size:11px;word-break:break-all;opacity:.8}
+.imgmiss small{font-weight:400;font-size:11px;opacity:.8}
 #lightbox{position:fixed;inset:0;z-index:70;background:rgba(20,24,44,.86);display:none;place-items:center;padding:30px}
 #lightbox.on{display:grid}
+#lightbox>div{position:relative}
 #lightbox img{max-width:100%;max-height:86vh;border-radius:14px}
+#lightbox img[data-load-state="pending"]{opacity:0}
+#lightbox img[data-load-state="ready"]{opacity:1;transition:opacity .2s ease}
+#lightbox>div:has(img[data-load-state="pending"])::after{content:"图片加载中";position:absolute;inset:0;display:grid;place-items:center;color:#fff;background:rgba(20,24,44,.4);font-size:14px}
 #lightbox p{color:#fff;text-align:center;margin:12px 0 0}
 
 /* products carousel */
@@ -361,13 +378,9 @@ body.flat #gl,body.flat #labels{display:none}
 .tw{font-family:"SFMono-Regular",Menlo,Consolas,monospace;font-size:14px;background:rgba(255,255,255,.75);border-radius:12px;padding:14px;min-height:52px}
 .tw .caret{display:inline-block;width:2px;height:1em;background:var(--accent);vertical-align:-2px;animation:blink 1s steps(1) infinite}
 @keyframes blink{50%{opacity:0}}
-.radar{position:relative;width:200px;height:200px;border-radius:50%;flex:none;background:radial-gradient(circle,transparent 0 30%,rgba(28,35,66,.08) 30% 31%,transparent 31% 60%,rgba(28,35,66,.08) 60% 61%,transparent 61%),#fff}
-.radar .sweep{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,color-mix(in srgb,var(--accent) 35%,transparent),transparent 25%);animation:spin 3.2s linear infinite}
-@keyframes spin{to{rotate:360deg}}
-.radar button{position:absolute;width:16px;height:16px;margin:-8px;border-radius:50%;border:3px solid #fff;background:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 25%,transparent)}
-.radwrap{display:flex;gap:24px;align-items:center;flex-wrap:wrap}
-.radtxt{font-size:15px;min-height:3em;flex:1;min-width:180px}
-.radtxt b{display:block;font-family:var(--f-cn-display);font-size:19px}
+.squish-slot{display:flex;min-height:180px;align-items:center;justify-content:center;flex:1 0 auto;width:100%;min-width:0}
+.squish-state{display:grid;justify-items:center;gap:10px;color:var(--muted);text-align:center;font-size:14px}
+.squish-state button{border:0;border-radius:999px;background:var(--ink);color:#fff;padding:9px 16px;font-weight:700}
 .stamps{display:flex;flex-wrap:wrap;gap:8px}
 .hb .stamps span{font-size:14px;padding:3px 7px;border-width:1.5px;white-space:nowrap}
 .stamps span{font-family:var(--f-hand-cn);font-size:15px;padding:6px 10px;border:2px dashed currentColor;border-radius:6px;rotate:var(--r);color:var(--sc)}
@@ -519,7 +532,13 @@ body.flat #gl,body.flat #labels{display:none}
 
 /* ---------- phones ---------- */
 @media (max-width:760px){
-  .topbar{justify-content:space-between}
+  .topbar{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px;align-items:center}
+  .nav{width:100%;max-width:100%;min-width:0;margin:0;flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+  .nav::-webkit-scrollbar{display:none}
+  .nav button{flex:0 0 auto;padding:7px 9px;font-size:12px;gap:4px}
+  .nav button small{font-size:9px}
+  .tools{gap:4px}
+  .daynight{width:36px;height:36px}
   .hero{bottom:calc(76px + env(safe-area-inset-bottom,0px))}
   .hero h1{font-size:28px}
   .hero p{display:none}
@@ -618,6 +637,11 @@ body.flat #gl,body.flat #labels{display:none}
       <div class="pct"><span><span id="pct">0</span><small>%</small></span></div>
     </div>
     <div class="ltxt" id="ltxt">正在布置房间…</div>
+  </div>
+  <div class="load-actions" id="load-actions" hidden>
+    <p class="load-error" id="load-error" role="alert"></p>
+    <button id="load-retry" type="button">重新加载</button>
+    <button class="secondary" id="load-flat" type="button">继续浏览平面版</button>
   </div>
   <div class="lsub" id="lsub">loading the room</div>
 </div>
@@ -723,8 +747,7 @@ window.SITE = {
           { "t": "风吹树梢", "widget": "breeze" },
           { "t": "旅行", "en": "travel", "d": "去过的地方，都盖了一个章。", "c": "#E2E9F6", "i": "pin", "widget": "stamps", "go": "travel" },
           { "t": "作品", "en": "works", "d": "用 3D 和动效，做一些想去的地方。", "c": "#F4EEE6", "i": "film", "widget": "typewriter", "go": "works" },
-          { "t": "探索新鲜事儿", "en": "curious", "d": "新产品、新地方、新玩法，都想试试。", "c": "#E9DDF5", "i": "spark", "wide": true, "widget": "radar",
-            "points": [["新产品", "每周至少试用一个新的 AI 产品"], ["新地方", "周末喜欢去没去过的小馆子"], ["新玩法", "最近在学做手冲咖啡"], ["新工具", "能自动化的事情就写个小脚本"]] }
+          { "t": "脆皮捏捏", "en": "squishy", "d": "捏一捏，听听脆脆的声音。", "c": "#E9DDF5", "i": "spark", "wide": true, "widget": "squish" }
         ]
       } },
     { "id": "travel", "type": "travel", "label": "足迹", "en": "travels", "style": "map",
@@ -1057,10 +1080,10 @@ const RENDER = {
   },
   works(m) { const d = m.data || {};
     const media = (w, i) => {
-      if (w.kind === "gallery") return `<div class="gal">${(w.imgs || []).map(g => `<button type="button" style="--ar:${+g[3] || 1}" data-full="${esc(g[1] || g[0])}" data-cap="${esc(g[2] || "")}"><img loading="lazy" src="${esc(g[0])}" alt="${esc(g[2] || "")}"></button>`).join("")}</div>`;
+      if (w.kind === "gallery") return `<div class="gal">${(w.imgs || []).map(g => `<button type="button" style="--ar:${+g[3] || 1}" data-full="${esc(g[1] || g[0])}" data-cap="${esc(g[2] || "")}"><img loading="lazy" decoding="async" src="${esc(g[0])}" alt="${esc(g[2] || "")}"></button>`).join("")}</div>`;
       const vert = w.vertical ? " phone" : "";
-      if (w.kind === "video") return `<div class="media${vert}" data-v="${i}">${w.poster ? `<img src="${esc(w.poster)}" alt="">` : CAN_UPLOAD ? upSlot(m.id, `items.${i}.poster`) : cover(w.bg, "film", w.dark)}<button type="button" class="play${w.poster ? " play-cover" : ""}" aria-label="播放《${esc(w.t)}》"><span>▶ 播放${w.dur ? " " + esc(w.dur) : ""}</span></button></div>`;
-      if (w.kind === "image") return `<div class="media${vert}">${w.src ? `<img loading="lazy" src="${esc(w.src)}" alt="${esc(w.t)}" data-full="${esc(w.src)}" style="cursor:zoom-in">` : CAN_UPLOAD ? upSlot(m.id, `items.${i}.src`) : cover(w.bg, w.icon || "camera", w.dark)}</div>`;
+      if (w.kind === "video") return `<div class="media${vert}" data-v="${i}">${w.poster ? `<img loading="lazy" decoding="async" src="${esc(w.poster)}" alt="">` : CAN_UPLOAD ? upSlot(m.id, `items.${i}.poster`) : cover(w.bg, "film", w.dark)}<button type="button" class="play${w.poster ? " play-cover" : ""}" aria-label="播放《${esc(w.t)}》"><span>▶ 播放${w.dur ? " " + esc(w.dur) : ""}</span></button></div>`;
+      if (w.kind === "image") return `<div class="media${vert}">${w.src ? `<img loading="lazy" decoding="async" src="${esc(w.src)}" alt="${esc(w.t)}" data-full="${esc(w.src)}" style="cursor:zoom-in">` : CAN_UPLOAD ? upSlot(m.id, `items.${i}.src`) : cover(w.bg, w.icon || "camera", w.dark)}</div>`;
       return "";
     };
     const txt = (w, i) => `<div class="wtx"><span class="wno">${esc(w.no || pad2(i + 1))} · ${esc(w.type || "")}</span><h4>${esc(w.t)}</h4><p>${esc(w.d || "")}</p>${(w.tags || []).length ? `<div class="wtags">${w.tags.map(t => `<i>${esc(t)}</i>`).join("")}</div>` : ""}${w.note ? `<span class="wnote">${esc(w.note)}</span>` : ""}${w.url ? `<a class="wlink" href="${esc(w.url)}" target="_blank" rel="noopener">打开看看 ↗</a>` : ""}</div>`;
@@ -1079,6 +1102,7 @@ const RENDER = {
     const cards = (d.items || []).map((h, i) => {
       if (h.widget === "card-pack") return `<ayi-card-pack data-h="${i}"${h.wide ? " wide" : ""}></ayi-card-pack>`;
       if (h.widget === "breeze") return `<div class="breeze-slot" data-h="${i}"><ayi-breeze></ayi-breeze></div>`;
+      if (h.widget === "squish") return `<section class="wide squish-tile" style="--hbg:${esc(h.c || "#fff")}" data-h="${i}"><div class="hbh"><span class="ic">${icon(h.i)}</span><h4>${esc(h.t)}<small>${esc(h.en || "")}</small></h4></div><p>${esc(h.d || "")}</p><div class="squish-slot" data-squish-mount aria-live="polite"><div class="squish-state">正在准备脆皮捏捏…</div></div></section>`;
       return `<section class="${h.wide ? "wide" : ""}${h.dark ? " dark" : ""}" style="--hbg:${esc(h.c || "#fff")}" data-h="${i}"><div class="hbh"><span class="ic">${icon(h.i)}</span><h4>${esc(h.t)}<small>${esc(h.en || "")}</small></h4></div><p>${esc(h.d || "")}</p><div class="wg" data-w="${esc(h.widget || "none")}"></div>${h.go && MOD(h.go) ? `<button type="button" class="go" data-go="${esc(h.go)}">去看看 ${esc(MOD(h.go).label)} →</button>` : ""}</section>`;
     });
     return head(m) + `<div class="hb">${cards.join("")}</div>`;
@@ -1153,11 +1177,15 @@ const INIT = {
     root.querySelectorAll(".media[data-v]").forEach(box => box.querySelector(".play").addEventListener("click", () => {
       const w = items[+box.dataset.v]; if (!w.src) { toast("视频还没放进来：把视频放进文件夹，再在 src 里写路径"); return; }
       const v = document.createElement("video");
-      v.src = w.src; v.controls = true; v.playsInline = true; v.setAttribute("aria-label", w.t);
+      v.preload = "none"; v.src = w.src; v.controls = true; v.playsInline = true; v.setAttribute("playsinline", ""); v.setAttribute("aria-label", w.t);
       if (w.poster) v.poster = w.poster;
       v.addEventListener("play", () => root.querySelectorAll("video").forEach(other => { if (other !== v) other.pause(); }));
-      v.addEventListener("error", () => { v.remove(); box.classList.remove("playing"); toast("视频加载失败，请重新播放"); });
+      v.addEventListener("waiting", () => { box.dataset.videoState = "buffering"; });
+      v.addEventListener("playing", () => { delete box.dataset.videoState; });
+      v.addEventListener("canplay", () => { delete box.dataset.videoState; });
+      v.addEventListener("error", () => { v.remove(); box.classList.remove("playing"); delete box.dataset.videoState; toast("视频加载失败，请重新播放"); });
       box.append(v); box.classList.add("playing");
+      box.dataset.videoState = "buffering";
       v.play().catch(() => { if (v.isConnected && !v.error) toast("请使用播放器中的播放键"); });
     }));
     root.querySelectorAll("[data-full]").forEach(b => b.addEventListener("click", () => lightbox(b.dataset.full, b.dataset.cap || "")));
@@ -1177,7 +1205,7 @@ const INIT = {
     function draw(index) {
       cur = index;
       const p = items[cur];
-      if (!controller.select) stack.innerHTML = `<a draggable="false" href="${esc(p.url)}" target="_blank" rel="noopener" style="background:${esc(p.bg)}"><img src="${esc(p.poster)}" alt="${esc(p.t)}"></a>`;
+      if (!controller.select) stack.innerHTML = `<a draggable="false" href="${esc(p.url)}" target="_blank" rel="noopener" style="background:${esc(p.bg)}"><img loading="eager" decoding="async" src="${esc(p.poster)}" alt="${esc(p.t)}"></a>`;
       const tags = p.tags || String(p.type || "").split(/\s*·\s*/).filter(Boolean);
       root.querySelector("#pji").innerHTML = `${p.poster ? `<p class="pmeta">${esc(p.no || pad2(cur + 1))} · ${esc(p.type)}</p>` : ""}<h4>${esc(p.t)}</h4><div class="ptags" style="--pbg:${esc(p.bg)};--pfg:${esc(p.fg)}">${tags.map(t => `<i>${esc(t)}</i>`).join("")}${p.tags ? "" : `<i class="${p.url ? "" : "wip"}">${p.url ? "已上线，可以直接体验" : "打磨中"}</i>`}</div><p>${esc(p.desc || "")}</p>${p.url ? `<a class="btn main" href="${esc(p.url)}" target="_blank" rel="noopener">打开项目 ↗</a>` : (firstOf("chat") ? `<button class="btn ghost" type="button" style="box-shadow:inset 0 0 0 1.5px var(--ink)" data-go="${firstOf("chat").id}">想先了解？问问我的 AI 分身 →</button>` : "")}<div class="pjnav"><button type="button" id="pjp" aria-label="上一个产品">←</button><button type="button" id="pjn" aria-label="下一个产品">→</button></div>`;
       root.querySelector('#pjp').onclick = () => select(cur - 1, 1);
@@ -1339,10 +1367,6 @@ const WIDGETS = {
       else { t.textContent = s.slice(0, --ci); if (ci <= 0) { del = false; li++; } }
       setTimeout(step, del ? 25 : 80); }; step();
   },
-  radar(el, h) { const pts = h.points || [];
-    el.innerHTML = `<div class="radwrap"><div class="radar"><div class="sweep"></div>${pts.map((p, i) => { const a = i / pts.length * Math.PI * 2 - .6, r = 30 + (i % 2) * 14; return `<button type="button" data-i="${i}" aria-label="${esc(p[0])}" style="left:${50 + Math.cos(a) * r}%;top:${50 + Math.sin(a) * r}%"></button>`; }).join("")}</div><div class="radtxt" id="radtxt"><b>好奇心雷达</b>把鼠标放到点上看看</div></div>`;
-    el.querySelectorAll(".radar button").forEach(b => { const f = () => { const p = pts[+b.dataset.i]; el.querySelector("#radtxt").innerHTML = `<b>${esc(p[0])}</b>${esc(p[1])}`; }; b.addEventListener("mouseenter", f); b.addEventListener("click", f); });
-  },
   stamps(el, h) {
     const travel = firstOf("travel");
     const names = h.words || (travel ? travelPlaces(travel).slice(0, 12).map(c => c.name) : []);
@@ -1406,16 +1430,70 @@ function chatInit(m, root) { const d = m.data || {}, log = root.querySelector("#
 /* =====================================================================
    4. 面板 / 导航 / 文章阅读 / 大图
    ===================================================================== */
-const panel = $("#panel"), pbody = $("#pbody"); let openId = null;
+const panel = $("#panel"), pbody = $("#pbody"); let openId = null, panelImageObserver = null, panelImageFrame = 0;
+function trackPanelImage(image) {
+  if (!image || image.dataset.panelLoadManaged) return;
+  image.dataset.panelLoadManaged = "true";
+  image.dataset.loadState = "pending";
+  const holder = image.closest(".media,.gal button,#pjstack a") || image.parentElement;
+  holder?.classList.add("image-loading");
+  const showWhenDecoded = async () => {
+    if (!image.isConnected) { holder?.classList.remove("image-loading"); return; }
+    if (!image.complete || !image.naturalWidth) return;
+    try { if (typeof image.decode === "function") await image.decode(); }
+    catch (error) { imageFailure(image); return; }
+    if (!image.isConnected) { holder?.classList.remove("image-loading"); return; }
+    image.dataset.loadState = "ready";
+    holder?.classList.remove("image-loading");
+  };
+  image.addEventListener("load", showWhenDecoded, { once: true });
+  image.addEventListener("error", () => holder?.classList.remove("image-loading"), { once: true });
+  if (image.complete && image.naturalWidth) showWhenDecoded();
+}
+function queuePanelImages() {
+  if (panelImageFrame) return;
+  panelImageFrame = requestAnimationFrame(() => {
+    panelImageFrame = requestAnimationFrame(() => {
+      panelImageFrame = 0;
+      if (!panel.classList.contains("open")) return;
+      const bounds = pbody.getBoundingClientRect();
+      const preloadBottom = bounds.top + pbody.clientHeight * 2;
+      pbody.querySelectorAll("img").forEach(image => {
+        if (!image.dataset.panelLoadManaged && !image.closest(".circular-gallery-hidden")) {
+          const rect = image.getBoundingClientRect();
+          const inUpcomingViewport = rect.width > 0 && rect.height > 0 &&
+            rect.right > bounds.left && rect.left < bounds.right &&
+            rect.bottom > bounds.top && rect.top < preloadBottom;
+          image.loading = inUpcomingViewport ? "eager" : "lazy";
+          image.decoding = "async";
+          trackPanelImage(image);
+        }
+      });
+    });
+  });
+}
+function observePanelImages() {
+  panelImageObserver?.disconnect();
+  panelImageObserver = new MutationObserver(queuePanelImages);
+  panelImageObserver.observe(pbody, { childList: true, subtree: true });
+  queuePanelImages();
+}
 function openPanel(id, keepScroll) { const m = MOD(id); if (!m) return; releasePanel?.(); SCENE_API?.setProductPanelOpen(id === "products"); PANEL_KEYS = null;
   const st = keepScroll ? pbody.scrollTop : 0; pbody.innerHTML = RENDER[m.type](m); pbody.scrollTop = st;
   pbody.querySelectorAll("[data-go]").forEach(b => b.addEventListener("click", () => goTo(b.dataset.go)));
   (INIT[m.type] || (() => {}))(m, pbody);
-  panel.classList.add("open"); panel.setAttribute("aria-hidden", "false"); document.body.classList.add("popen"); openId = id; }
-function closePanel() { releasePanel?.(); SCENE_API?.setProductPanelOpen(false); document.body.classList.remove("popen"); panel.classList.remove("open"); panel.setAttribute("aria-hidden", "true"); openId = null; PANEL_KEYS = null; pbody.querySelectorAll("video").forEach(v => v.pause()); }
+  panel.classList.add("open"); panel.setAttribute("aria-hidden", "false"); document.body.classList.add("popen"); openId = id; observePanelImages(); }
+function closePanel() {
+  releasePanel?.(); panelImageObserver?.disconnect(); panelImageObserver = null;
+  if (panelImageFrame) cancelAnimationFrame(panelImageFrame);
+  panelImageFrame = 0;
+  SCENE_API?.setProductPanelOpen(false); document.body.classList.remove("popen"); panel.classList.remove("open"); panel.setAttribute("aria-hidden", "true"); openId = null; PANEL_KEYS = null;
+  pbody.querySelectorAll("video").forEach(video => { video.pause(); video.removeAttribute("src"); video.load(); video.remove(); });
+  pbody.querySelectorAll(".media.playing").forEach(box => box.classList.remove("playing"));
+}
 function openArticle(i, fromId) { const am = firstOf("articles"); const a = am && ((am.data || {}).items || [])[i]; if (!a) { toast("这篇文章还没写进来"); return; }
   pbody.innerHTML = `<div class="reader"><button type="button" class="back">← 返回${esc((MOD(fromId) || am).label)}</button><div class="eyebrow">${[a.date, a.readTime].filter(Boolean).map(esc).join(" · ")}</div><h2 class="ptitle" style="font-size:32px">${esc(a.title)}</h2>${mdBlocks(a.content)}</div>`;
-  pbody.querySelector(".back").onclick = () => openPanel(fromId); pbody.scrollTop = 0; }
+  pbody.querySelector(".back").onclick = () => openPanel(fromId); pbody.scrollTop = 0; observePanelImages(); }
 let photoTrigger;
 function lightbox(src, cap, gallery = []) {
   photoTrigger = document.activeElement;
@@ -1424,9 +1502,19 @@ function lightbox(src, cap, gallery = []) {
   let index = gallery.findIndex(photo => photo.src === src);
   function display() {
     const photo = gallery[index];
+    image.dataset.loadState = "pending";
+    image.loading = "eager";
+    image.decoding = "async";
+    image.onload = async () => {
+      try { if (typeof image.decode === "function") await image.decode(); }
+      catch (error) { imageFailure(image); return; }
+      image.dataset.loadState = "ready";
+    };
+    image.onerror = () => imageFailure(image);
     image.src = photo?.src || src;
     image.alt = photo?.caption || cap;
     lb.querySelector("p").textContent = image.alt + (photo ? `　${index + 1} / ${gallery.length}` : "");
+    if (image.complete && image.naturalWidth) image.onload();
   }
   prev.hidden = next.hidden = gallery.length < 2;
   function turn(delta) {
@@ -1448,14 +1536,42 @@ function closeLightbox() {
 $("#lightbox").onclick = event => {
   if (!event.target.closest(".lb-prev,.lb-next")) closeLightbox();
 };
-// 图片 / 封面还没放进文件夹时，显示占位而不是破图
-// 预览模式（模板 / 导入预览）下，占位格可以点：直接从电脑选照片，自动压缩后存进内容
+// 图片失败时保留可重试状态。正式页面不暴露资源路径或编辑占位文案。
 const CAN_UPLOAD = EDIT_MODE;
-document.addEventListener("error", e => { const im = e.target; if (!im || im.tagName !== "IMG" || !im.closest("#pbody") || im.dataset.miss) return; im.dataset.miss = 1;
-  const src = im.getAttribute("src") || "", d = document.createElement(CAN_UPLOAD ? "button" : "div"); d.className = "imgmiss" + (CAN_UPLOAD ? " up" : "");
-  d.innerHTML = CAN_UPLOAD ? `<span>📷 点这里放照片</span><small>${esc(src)}</small>` : `<span>🖼 图片待补充</span><small>${esc(src)}</small>`;
-  if (CAN_UPLOAD) { d.type = "button"; d.addEventListener("click", ev => { ev.stopPropagation(); pickImage(src); }); }
-  im.replaceWith(d); }, true);
+function imageFailure(image) {
+  if (!image || image.closest(".circular-gallery-hidden") || image.dataset.miss || (!image.closest("#pbody") && !image.closest("#lightbox"))) return;
+  image.dataset.miss = "true";
+  const src = image.currentSrc || image.getAttribute("src") || "";
+  const placeholder = document.createElement("button");
+  placeholder.type = "button";
+  placeholder.className = "imgmiss " + (CAN_UPLOAD ? "up" : "retry");
+  placeholder.innerHTML = CAN_UPLOAD ? "<span>📷 点这里放照片</span>" : "<span>图片暂时无法显示 · 点击重试</span>";
+  placeholder.addEventListener("click", event => {
+    event.stopPropagation();
+    if (CAN_UPLOAD) { pickImage(src); return; }
+    const retryImage = new Image();
+    retryImage.alt = image.alt;
+    retryImage.loading = "eager";
+    retryImage.decoding = "async";
+    retryImage.dataset.retry = "true";
+    retryImage.dataset.loadState = "pending";
+    retryImage.onload = async () => {
+      try { if (typeof retryImage.decode === "function") await retryImage.decode(); }
+      catch (error) { imageFailure(retryImage); return; }
+      retryImage.dataset.loadState = "ready";
+    };
+    try {
+      const retryUrl = new URL(src, document.baseURI);
+      if (retryUrl.protocol === "http:" || retryUrl.protocol === "https:") retryUrl.searchParams.set("_retry", String(Date.now()));
+      retryImage.src = retryUrl.href;
+    } catch (error) { retryImage.src = src; }
+    placeholder.replaceWith(retryImage);
+    if (retryImage.closest("#pbody")) { retryImage.dataset.panelLoadManaged = "true"; retryImage.dataset.loadState = "pending"; retryImage.closest(".media,.gal button,#pjstack a")?.classList.add("image-loading"); }
+  });
+  image.closest(".media,.gal button,#pjstack a")?.classList.remove("image-loading");
+  image.replaceWith(placeholder);
+}
+document.addEventListener("error", event => { const image = event.target; if (image?.tagName === "IMG") imageFailure(image); }, true);
 function shrinkImage(file, max = 1400) { return new Promise((res, rej) => { const url = URL.createObjectURL(file), img = new Image();
   img.onload = () => { const k = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement("canvas"); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
     c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); let out = c.toDataURL("image/webp", .82); if (!out.startsWith("data:image/webp")) out = c.toDataURL("image/jpeg", .85); res({ url: out, ratio: c.width / c.height }); };
@@ -1479,6 +1595,7 @@ function goTo(id, revealAfter) {
   if (showContact) id = "about";
   if(id !== "products") { giftTransition=false; SCENE_API?.closeFeaturedGift(); }
   document.querySelectorAll(".nav button").forEach(b => b.classList.toggle("on", b.dataset.go === id));
+  document.querySelector(".nav button.on")?.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
   if (id === "home") { clearTimeout(goTo.t); closePanel(); $("#hero").classList.remove("away"); $("#hint").classList.remove("away"); $("#labels").classList.remove("away"); SCENE_API && SCENE_API.home(); return; }
   const m = MOD(id); if (!m) return;
   $("#hero").classList.add("away"); $("#hint").classList.add("away"); $("#labels").classList.add("away");
@@ -1551,9 +1668,40 @@ addEventListener("keydown", e => { if (e.key === "Escape") { if ($("#lightbox").
    ===================================================================== */
 const LOADER = (() => { const ring = $("#ring"), N = 24, cols = ["#FFFDF9", "#F9C6CC", "#E2434F", "#D6F04F", "#AFC3E6", "#F4EEE6"]; const beads = [];
   for (let i = 0; i < N; i++) { const b = document.createElement("i"), a = i / N * Math.PI * 2 - Math.PI / 2; b.style.left = 50 + Math.cos(a) * 42 + "%"; b.style.top = 50 + Math.sin(a) * 42 + "%"; b.style.background = cols[i % cols.length]; ring.appendChild(b); beads.push(b); }
-  let p = 0, target = .12; const iv = setInterval(() => { p += (target - p) * .15; $("#pct").textContent = Math.round(p * 100); ring.setAttribute("aria-valuenow", Math.round(p * 100)); beads.forEach((b, i) => b.classList.toggle("on", i / N < p)); }, 60);
-  return { to(v, txt) { target = Math.max(target, v); if (txt) $("#ltxt").textContent = txt; }, done() { target = 1; setTimeout(() => { clearInterval(iv); $("#pct").textContent = 100; ring.setAttribute("aria-valuenow", 100); beads.forEach(b => b.classList.add("on")); $("#loader").classList.add("done"); document.body.classList.add("room-ready"); }, 500); } };
+  let p = 0, target = .12, completed = false; const iv = setInterval(() => { p += (target - p) * .15; $("#pct").textContent = Math.round(p * 100); ring.setAttribute("aria-valuenow", Math.round(p * 100)); beads.forEach((b, i) => b.classList.toggle("on", i / N < p)); }, 60);
+  return {
+    to(v, txt) { target = Math.max(target, v); if (txt) $("#ltxt").textContent = txt; },
+    fail(message) {
+      clearInterval(iv);
+      $("#loader").classList.add("failed");
+      $("#ltxt").textContent = "小屋暂时没有加载完成";
+      $("#lsub").textContent = "resource load failed · retry to continue";
+      $("#load-error").textContent = message || "网络或浏览器暂时无法完成场景加载，请重试，或先浏览平面版。";
+      $("#load-actions").hidden = false;
+      $("#load-retry").focus({ preventScroll: true });
+    },
+    done() {
+      if (completed) return;
+      completed = true;
+      clearInterval(iv);
+      p = target = 1;
+      $("#pct").textContent = 100;
+      ring.setAttribute("aria-valuenow", 100);
+      beads.forEach(b => b.classList.add("on"));
+      setTimeout(() => { $("#loader").classList.add("done"); document.body.classList.add("room-ready"); scheduleIdleImagePrefetch(); }, 300);
+    }
+  };
 })();
+$("#load-retry").addEventListener("click", () => {
+  const url = new URL(location.href);
+  url.searchParams.set("loadRetry", String(Date.now()));
+  location.replace(url.href);
+});
+$("#load-flat").addEventListener("click", () => {
+  document.body.classList.add("flat");
+  $("#hint").textContent = "点一点上面的卡片";
+  LOADER.done();
+});
 (() => { // 字体：先走国内可访问的镜像，失败再走国际
   const fam = "family=Gloock&family=Caveat:wght@500;700&family=Instrument+Sans:wght@400;500;600;700&family=Noto+Serif+SC:wght@700;900&family=ZCOOL+KuaiLe&display=swap";
   const add = (hosts) => { if (!hosts.length) return; const l = document.createElement("link"); l.rel = "stylesheet"; l.href = hosts[0] + "/css2?" + fam; l.onerror = () => { l.remove(); add(hosts.slice(1)); }; document.head.appendChild(l); };
@@ -1672,8 +1820,76 @@ function buildProps(K, S, slot, room, C, state) {
 /* =====================================================================
    7. 3D 场景（three.js r147）：通用房间 + 场景预设 + 小人 + 气泡标签
    ===================================================================== */
-const THREE_SRC = ["vendor/three.min.js", "https://registry.npmmirror.com/three/0.147.0/files/build/three.min.js", "https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js", "https://unpkg.com/three@0.147.0/build/three.min.js"];
-function loadScript(src, ms) { return new Promise((res, rej) => { const s = document.createElement("script"); s.src = src; const t = setTimeout(() => { s.remove(); rej(new Error("timeout")); }, ms); s.onload = () => { clearTimeout(t); res(); }; s.onerror = () => { clearTimeout(t); s.remove(); rej(new Error("fail")); }; document.head.appendChild(s); }); }
+const THREE_SRC = ["./vendor/three.min.js", "https://registry.npmmirror.com/three/0.147.0/files/build/three.min.js", "https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js", "https://unpkg.com/three@0.147.0/build/three.min.js"];
+function assetUrl(path) {
+  const url = new URL(path, document.baseURI);
+  const retry = new URL(location.href).searchParams.get("loadRetry");
+  if (retry) url.searchParams.set("_retry", retry);
+  return url.href;
+}
+function scheduleIdleImagePrefetch() {
+  const connection = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+  if (connection?.saveData || /^(slow-2g|2g)$/.test(connection?.effectiveType || "")) return;
+  const works = MODS.find(module => module.type === "works")?.data?.items || [];
+  const products = MODS.find(module => module.type === "products")?.data?.items || [];
+  const aboutPhoto = MODS.find(module => module.type === "about")?.data?.photo;
+  const travelPhoto = MODS.find(module => module.type === "travel")?.data?.cities?.find(city => city.photos?.length)?.photos?.[0]?.src;
+  const candidates = [
+    works.find(item => item.kind === "image")?.src,
+    ...works.filter(item => item.kind === "video").slice(0, 1).map(item => item.poster),
+    ...products.slice(0, 2).map(item => item.poster),
+    aboutPhoto,
+    travelPhoto
+  ].filter((src, index, list) => src && !src.startsWith("data:") && list.indexOf(src) === index);
+  let index = 0;
+  const loadNext = deadline => {
+    let started = 0;
+    while (index < candidates.length && started < 2 && (!deadline || deadline.didTimeout || deadline.timeRemaining() > 8)) {
+      const image = new Image();
+      image.decoding = "async";
+      if ("fetchPriority" in image) image.fetchPriority = "low";
+      image.src = candidates[index++];
+      image.decode?.().catch(() => {});
+      started++;
+    }
+    if (index < candidates.length) {
+      if (window.requestIdleCallback) requestIdleCallback(loadNext, { timeout: 12000 });
+      else setTimeout(() => loadNext(null), 900);
+    }
+  };
+  if (window.requestIdleCallback) requestIdleCallback(loadNext, { timeout: 8000 });
+  else setTimeout(() => loadNext(null), 1600);
+}
+async function fetchAsset(path, timeoutMs, cache, format) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const response = await fetch(assetUrl(path), { signal: controller.signal, cache });
+    if (!response.ok) throw new Error("资源请求失败（" + response.status + "）");
+    return format === "json" ? await response.json() : await response.arrayBuffer();
+  } catch (error) {
+    if (error.name === "AbortError") throw new Error("资源请求超时");
+    throw error;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+function loadScript(src, ms) { return new Promise((resolve, reject) => {
+  const script = document.createElement("script");
+  let settled = false;
+  const finish = (error) => {
+    if (settled) return;
+    settled = true;
+    clearTimeout(timer);
+    if (error) { script.remove(); reject(error); }
+    else resolve();
+  };
+  const timer = setTimeout(() => finish(new Error("脚本加载超时")), ms);
+  script.src = assetUrl(src);
+  script.onload = () => finish();
+  script.onerror = () => finish(new Error("脚本加载失败"));
+  document.head.appendChild(script);
+}); }
 async function loadThree() { if (window.THREE) return window.THREE; for (const src of THREE_SRC) { try { await loadScript(src, 6000); if (window.THREE) return window.THREE; } catch (e) {} } return null; }
 function webglOK() { try { const c = document.createElement("canvas"); return !!(window.WebGLRenderingContext && (c.getContext("webgl2") || c.getContext("webgl"))); } catch (e) { return false; } }
 
@@ -2018,15 +2234,57 @@ function buildAvatar(K, cfg) {
 
 /* Fit the posed skin, since the mesh and the armature can use different units. */
 async function loadWinterAvatar(T, height) {
-  if (!T.GLTFLoader) await loadScript("vendor/GLTFLoader.js", 8000);
-  const gltf = await new T.GLTFLoader().loadAsync("media/ayi-chibi.glb");
-  const motionResponse=await fetch("media/seat-motions.json");
-  if(!motionResponse.ok)throw new Error("座椅动画资源加载失败");
-  const seatMotions=(await motionResponse.json()).clips;
+  if (!T.GLTFLoader) {
+    let loaderError;
+    for (let attempt = 0; attempt < 2 && !T.GLTFLoader; attempt++) {
+      try { await loadScript("./vendor/GLTFLoader.js", 8000); }
+      catch (error) { loaderError = error; }
+    }
+    if (!T.GLTFLoader) throw new Error("角色模型加载器不可用，请检查网络后重试。" + (loaderError?.message ? "（" + loaderError.message + "）" : ""));
+  }
+  const loader = new T.GLTFLoader();
+  let gltf, seatMotions, lastError;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const cache = attempt ? "reload" : "default";
+    try {
+      const [modelBuffer, motionData] = await Promise.all([
+        fetchAsset("./media/ayi-chibi.glb", 14000, cache),
+        fetchAsset("./media/seat-motions.json", 8000, cache, "json")
+      ]);
+      gltf = await new Promise((resolve, reject) => {
+        let settled = false;
+        const timer = setTimeout(() => finish(reject, new Error("角色模型解析超时")), 15000);
+        const finish = (complete, value) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          complete(value);
+        };
+        try {
+          loader.parse(
+            modelBuffer,
+            new URL("./media/", document.baseURI).href,
+            result => finish(resolve, result),
+            error => finish(reject, error)
+          );
+        } catch (error) {
+          finish(reject, error);
+        }
+      });
+      seatMotions = motionData.clips;
+      break;
+    } catch (error) {
+      lastError = error;
+      if (attempt === 0) console.warn("冬日角色资源首次加载失败，正在重试", error);
+    }
+  }
+  if (!gltf || !seatMotions) throw new Error("冬日角色或入座动画资源加载失败，请检查网络后重试。" + (lastError?.message ? "（" + lastError.message + "）" : ""));
   const model = gltf.scene;
   const mixer = new T.AnimationMixer(model);
   const greeting = T.AnimationClip.findByName(gltf.animations, "Big_Wave_Hello");
-  const walkingClip = T.AnimationClip.findByName(gltf.animations, "Walking").clone();
+  const walkingSource = T.AnimationClip.findByName(gltf.animations, "Walking");
+  if (!greeting || !walkingSource) throw new Error("角色动画文件缺少 Big_Wave_Hello 或 Walking 动画片段。");
+  const walkingClip = walkingSource.clone();
   // The exported clips use different hip origins. Align their horizontal anchors
   // while retaining the walking clip's side-to-side sway and vertical motion.
   const pelvis = walkingClip.tracks.find(track => track.name.endsWith("Hips.position"));
@@ -2235,9 +2493,9 @@ async function loadWinterAvatar(T, height) {
 
 /* ---------- 把所有东西组装起来 ---------- */
 async function boot3D() {
-  if (!webglOK()) return false;
+  if (!webglOK()) throw new Error("当前浏览器没有可用的 WebGL，无法启动 3D 小屋。可以重试，或继续浏览平面版。 ");
   LOADER.to(.2, "正在请 3D 引擎…");
-  const T = await loadThree(); if (!T) return false;
+  const T = await loadThree(); if (!T) throw new Error("3D 引擎加载失败，请检查网络后重试。");
   const room = SITE.room && typeof SITE.room === "object" ? SITE.room : null;
   const CUSTOM = { name: "小房间", loading: "正在布置房间…", P: Object.assign({}, SCENES.studio.P, { lights: false }), build() {} };
   let preset = SCENES[SITE.scene];
@@ -2245,11 +2503,18 @@ async function boot3D() {
   const P = Object.assign({}, preset.P, (room && room.colors) || {});
   { const q = location.search.match(/[?&]base=(\w+)/); P.base = q ? q[1] : (SITE.base || (room && room.base) || preset.P.base || "island"); }
   LOADER.to(.45, (room && room.loading) || preset.loading);
+  const winter = preset === SCENES.winterStudio;
+  let importedAvatar = null;
+  if (winter) {
+    LOADER.to(.6, "正在加载角色与座椅动画…");
+    importedAvatar = await loadWinterAvatar(T, WINTER_LAYOUT.avatarHeight);
+    showAvatarMaterialPanel(importedAvatar.materials);
+  }
   const canvas = $("#gl"), phone = isPhone();
-  let renderer; try { renderer = new T.WebGLRenderer({ canvas, antialias: !phone, alpha: true, powerPreference: "high-performance" }); } catch (e) { return false; }
+  let renderer; try { renderer = new T.WebGLRenderer({ canvas, antialias: !phone, alpha: true, powerPreference: "high-performance" }); }
+  catch (error) { throw new Error("3D 图形初始化失败，可能是设备资源不足。请重试，或继续浏览平面版。"); }
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, phone ? 1.5 : 2)); renderer.setClearColor(0x000000, 0);
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
-  const winter = preset === SCENES.winterStudio;
   if (winter) renderer.shadowMap.type = T.VSMShadowMap;
   const scene = new T.Scene();
   const camera = winter ? new T.OrthographicCamera(-12,12,8,-8,.25,125) : new T.PerspectiveCamera(30,1,.4,200);
@@ -2284,15 +2549,6 @@ async function boot3D() {
   const dGeo = new T.BufferGeometry(), dN = 120, dPos = new Float32Array(dN * 3); for (let i = 0; i < dN; i++) { dPos[i * 3] = (Math.random() - .5) * 12; dPos[i * 3 + 1] = Math.random() * 7.5; dPos[i * 3 + 2] = (Math.random() - .5) * 12; }
   dGeo.setAttribute("position", new T.BufferAttribute(dPos, 3)); const dust = new T.Points(dGeo, new T.PointsMaterial({ color: "#FFFFFF", size: .06, transparent: true, opacity: .55, depthWrite: false, map: steamTex })); root.add(dust);
   // avatar
-  let importedAvatar = null;
-  if (winter) {
-    try { importedAvatar = await loadWinterAvatar(T, WINTER_LAYOUT.avatarHeight); }
-    catch (error) {
-      console.warn("正在重试冬日角色加载", error);
-      importedAvatar = await loadWinterAvatar(T, WINTER_LAYOUT.avatarHeight);
-    }
-    showAvatarMaterialPanel(importedAvatar.materials);
-  }
   const av = winter ? importedAvatar.actor : buildAvatar(K, SITE.avatar);
   const AVP = (room && room.avatarAt) || preset.avatarAt || [1.8, 0, 1.3];
   av.position.fromArray(AVP);
@@ -2588,14 +2844,17 @@ async function boot3D() {
    8. 启动
    ===================================================================== */
 (async () => {
-  let ok = false; try { ok = await boot3D(); } catch (e) { console.error(e); ok = false; }
-  if (!ok) { document.body.classList.add("flat"); $("#hint").textContent = "点一点上面的卡片"; LOADER.done(); }
+  try { await boot3D(); }
+  catch (error) {
+    console.error("[room boot]", error);
+    LOADER.fail(error?.message || "网络或浏览器暂时无法完成场景加载，请重试，或先浏览平面版。");
+  }
   if (/[?&]open=([\w-]+)/.test(location.search)) goTo(RegExp.$1);
 })();
 
 </script>
-<script defer src="./media/ayi-card-pack-v6/ayi-card-pack.js?v=20261215" data-ayi-pack="v6"></script>
-<script defer src="./media/ayi-squish-four/mount.js" data-ayi-squeeze="four-2"></script>
+<script defer src="./media/ayi-card-pack-v6/ayi-card-pack.js?v=20261215-loadfix" data-ayi-pack="v6"></script>
+<script defer src="./media/ayi-squish-four/mount.js?v=20261215-loadfix" data-ayi-squeeze="four-2"></script>
 <script defer src="./media/ayi-breeze-v2/ayi-breeze.js"></script>
 </body>
 </html>
