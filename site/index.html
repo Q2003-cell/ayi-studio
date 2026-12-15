@@ -378,7 +378,7 @@ body.flat #gl,body.flat #labels{display:none}
 .tw{font-family:"SFMono-Regular",Menlo,Consolas,monospace;font-size:14px;background:rgba(255,255,255,.75);border-radius:12px;padding:14px;min-height:52px}
 .tw .caret{display:inline-block;width:2px;height:1em;background:var(--accent);vertical-align:-2px;animation:blink 1s steps(1) infinite}
 @keyframes blink{50%{opacity:0}}
-.squish-slot{display:flex;min-height:180px;align-items:center;justify-content:center;flex:1 0 auto;width:100%;min-width:0}
+.squish-slot{display:flex;min-height:277px;align-items:center;justify-content:center;flex:1 0 auto;width:100%;min-width:0}
 .squish-state{display:grid;justify-items:center;gap:10px;color:var(--muted);text-align:center;font-size:14px}
 .squish-state button{border:0;border-radius:999px;background:var(--ink);color:#fff;padding:9px 16px;font-weight:700}
 .stamps{display:flex;flex-wrap:wrap;gap:8px}
@@ -747,7 +747,7 @@ window.SITE = {
           { "t": "风吹树梢", "widget": "breeze" },
           { "t": "旅行", "en": "travel", "d": "去过的地方，都盖了一个章。", "c": "#E2E9F6", "i": "pin", "widget": "stamps", "go": "travel" },
           { "t": "作品", "en": "works", "d": "用 3D 和动效，做一些想去的地方。", "c": "#F4EEE6", "i": "film", "widget": "typewriter", "go": "works" },
-          { "t": "脆皮捏捏", "en": "squishy", "d": "捏一捏，听听脆脆的声音。", "c": "#E9DDF5", "i": "spark", "wide": true, "widget": "squish" }
+          { "t": "脆皮捏捏", "c": "#F2E6D5", "wide": true, "widget": "squish" }
         ]
       } },
     { "id": "travel", "type": "travel", "label": "足迹", "en": "travels", "style": "map",
@@ -1102,7 +1102,9 @@ const RENDER = {
     const cards = (d.items || []).map((h, i) => {
       if (h.widget === "card-pack") return `<ayi-card-pack data-h="${i}"${h.wide ? " wide" : ""}></ayi-card-pack>`;
       if (h.widget === "breeze") return `<div class="breeze-slot" data-h="${i}"><ayi-breeze></ayi-breeze></div>`;
-      if (h.widget === "squish") return `<section class="wide squish-tile" style="--hbg:${esc(h.c || "#fff")}" data-h="${i}"><div class="hbh"><span class="ic">${icon(h.i)}</span><h4>${esc(h.t)}<small>${esc(h.en || "")}</small></h4></div><p>${esc(h.d || "")}</p><div class="squish-slot" data-squish-mount aria-live="polite"><div class="squish-state">正在准备脆皮捏捏…</div></div></section>`;
+      if (h.widget === "squish") return `<section class="wide squish-tile" style="--hbg:${esc(h.c)}" data-h="${i}">
+        <div class="squish-slot" data-squish-mount aria-live="polite"><div class="squish-state">正在准备${esc(h.t)}…</div></div>
+      </section>`;
       return `<section class="${h.wide ? "wide" : ""}${h.dark ? " dark" : ""}" style="--hbg:${esc(h.c || "#fff")}" data-h="${i}"><div class="hbh"><span class="ic">${icon(h.i)}</span><h4>${esc(h.t)}<small>${esc(h.en || "")}</small></h4></div><p>${esc(h.d || "")}</p><div class="wg" data-w="${esc(h.widget || "none")}"></div>${h.go && MOD(h.go) ? `<button type="button" class="go" data-go="${esc(h.go)}">去看看 ${esc(MOD(h.go).label)} →</button>` : ""}</section>`;
     });
     return head(m) + `<div class="hb">${cards.join("")}</div>`;
