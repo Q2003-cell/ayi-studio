@@ -3,7 +3,7 @@
   'use strict';
 
   const mountScript = document.currentScript;
-  const widgetUrl = new URL('widget.js?v=20261215-loadfix', mountScript.src).href;
+  const widgetUrl = new URL('widget.js?v=20261216-cream', mountScript.src).href;
   const selector = '.squish-slot[data-squish-mount]';
   let bundle = null;
 
