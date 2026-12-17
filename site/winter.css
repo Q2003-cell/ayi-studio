@@ -21,7 +21,7 @@ body.night{background:radial-gradient(ellipse at 50% 48%,#606779 0%,#414859 54%,
   transform: translateY(5px);
   transition: opacity 1s ease, transform 1s ease;
 }
-.topbar .logo { opacity: 1; transform: none; }
+.room-ready .logo { opacity: 1; transform: none; }
 .logo img {
   /* The denser lower line puts the ink center at 56% of the image height. */
   translate: 0 -5.9%;
