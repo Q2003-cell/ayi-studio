@@ -1858,13 +1858,13 @@ function assetUrl(path) {
 // Load the three optional hobby widgets only when someone visits that section.
 const hobbyScripts = new Map();
 function warmPack(){
-  const src="media/ayi-card-pack-v6/ayi-card-pack.js?v=20261217foil";
+  const src="media/ayi-card-pack-v6/ayi-card-pack.js?v=20261217flight";
   if(!hobbyScripts.has(src)) hobbyScripts.set(src,loadScript(src,20000).catch(()=>hobbyScripts.delete(src)));
 }
 if(document.readyState==="complete")setTimeout(warmPack,180);
 else window.addEventListener("load",()=>setTimeout(warmPack,180),{once:true});
 function loadHobbies() {
-  for (const src of ["media/ayi-card-pack-v6/ayi-card-pack.js?v=20261217foil",
+  for (const src of ["media/ayi-card-pack-v6/ayi-card-pack.js?v=20261217flight",
                      "media/ayi-squish-four/mount.js?v=20261216-cream", "media/ayi-breeze-v2/ayi-breeze.js"]) {
     if (hobbyScripts.has(src)) continue;
     hobbyScripts.set(src,loadScript(src,20000).catch(() => hobbyScripts.delete(src)));
