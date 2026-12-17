@@ -14,7 +14,9 @@ function winterPrints(K, random) {
   }
   function speckle(c,w,h){
     for(let i=0;i<w*h/15;i++){
-      c.fillStyle=i%2?'#76493217':'#fffef32e';c.fillRect(random()*w,random()*h,2,1.4);
+      const x=random()*w,y=random()*h;
+      if(i%5>1) continue;
+      c.fillStyle=i%2?'#76493217':'#fffef32e';c.fillRect(x,y,2,1.4);
     }
   }
   function pine(c,x,y,h,col) {
@@ -105,11 +107,17 @@ function winterPrints(K, random) {
     }
   }
   function knit(c,w,h,unit=10) {
-    for(let y=-unit;y<h+unit;y+=unit*.8)for(let x=unit*.5;x<w;x+=unit)
+    // Five rows span an integer number of pixels even with a fractional stitch pitch.
+    // Repeat a tile instead of tracing thousands of identical stitches per cushion.
+    const tile=document.createElement('canvas');
+    tile.width=unit*2; tile.height=unit*4;
+    const ink=tile.getContext('2d');
+    for(let y=-unit;y<tile.height+unit;y+=unit*.8)for(let x=unit*.5;x<tile.width;x+=unit)
       for(const s of [-1,1]){
-        oval(c,x+s*.21*unit,y,unit*.215,unit*.52,'#85583524',s*.39);
-        oval(c,x+s*.21*unit,y-.13*unit,unit*.17,unit*.47,'#fffff84f',s*.39);
+        oval(ink,x+s*.21*unit,y,unit*.215,unit*.52,'#85583524',s*.39);
+        oval(ink,x+s*.21*unit,y-.13*unit,unit*.17,unit*.47,'#fffff84f',s*.39);
       }
+    c.save(); c.fillStyle=c.createPattern(tile,'repeat'); c.fillRect(0,0,w,h); c.restore();
     speckle(c,w,h);
   }
   function cable(c,w,h){

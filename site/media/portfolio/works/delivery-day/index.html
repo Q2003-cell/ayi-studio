@@ -9,11 +9,12 @@
 #watch:before{content:"";display:block;width:60px;height:60px;margin:auto;border-radius:50%;background:rgba(12,24,33,.68)}
 #watch:after{content:"";position:absolute;top:50%;left:50%;transform:translate(-35%,-50%);border-left:19px solid currentColor;border-block:12px solid transparent}
 #watch:focus-visible{outline-offset:-4px}
+#original{margin-left:auto;white-space:nowrap;font-size:13px;color:inherit} @media(max-width:500px){figcaption{gap:10px;flex-wrap:wrap}#original{font-size:12px}}
 </style></head><body><main>
 <a class="back" href="../../../../?v=gift-motion-20261211">← 返回小屋</a>
 <header><div><h1>Delivery Day</h1><small>魔女飞行　／　海港与布拉格</small></div><a href="fly/?city=harbour&amp;style=ghibli&amp;cam=close">开始飞行<svg aria-hidden="true" viewBox="0 0 24 24"><path d="m3 12 17 0m-7-7 7 7-7 7"/></svg></a></header>
-<figure><div class="screen"><video id="film" preload="none" playsinline controls width="1920" style="height:auto" poster="harbour-close.webp" src="cities.mp4" aria-label="双城实机短片"></video><button id="watch" type="button" aria-label="播放实机短片" hidden></button></div>
-<figcaption><button data-film="cities" aria-pressed="true">双城短片 <span>0:36</span></button><button data-film="harbour" aria-pressed="false">海港长镜头 <span>0:35</span></button></figcaption></figure>
+<figure><div class="screen"><video id="film" preload="none" playsinline controls width="1920" style="height:auto" poster="harbour-close.webp" src="cities-stream.mp4" aria-label="双城实机短片"></video><button id="watch" type="button" aria-label="播放实机短片" hidden></button></div>
+<figcaption><button data-film="cities" aria-pressed="true">双城短片 <span>0:36</span></button><button data-film="harbour" aria-pressed="false">海港长镜头 <span>0:35</span></button><a id="original" href="cities.mp4" target="_blank" rel="noopener">原画 ↗</a></figcaption></figure>
 <footer><p>和黑猫一起掠过海港的风车，沿伏尔塔瓦河飞进布拉格老城。</p><nav class="links" aria-label="选景起飞"><a href="fly/?from=mill">风车山坡</a><a href="fly/?city=prague&from=orloj">老城广场</a><a href="fly/?city=prague&style=golden">黄昏河谷</a></nav></footer></main>
 <script>
 const film = document.getElementById('film');
@@ -37,6 +38,11 @@ function releaseMovie() {
 // Some local servers respond to a byte-range request with a cached 304.
 async function recoverMovie() {
   if (recovery || localURL || !film.error) return;
+  if (film.getAttribute('src') === selected + '-stream.mp4') {
+    film.src=selected+'.mp4';
+    film.play().catch(()=>{watch.hidden=false;});
+    return;
+  }
   const controller = new AbortController();
   recovery = controller;
   const position = film.currentTime;
@@ -66,7 +72,8 @@ function playMovie(name) {
     releaseMovie();
     selected = name;
     film.poster = films[name].poster;
-    film.src = name + '.mp4';
+    film.src = name + '-stream.mp4';
+    document.getElementById('original').href = name + '.mp4';
     film.setAttribute('aria-label', films[name].label);
     for (const choice of choices) choice.setAttribute('aria-pressed', String(choice.dataset.film === name));
   }

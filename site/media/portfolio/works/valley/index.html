@@ -27,6 +27,12 @@ html,body,#stage { width: 100%; height: 100%; overflow: hidden; overscroll-behav
 #world,#screen,#hud,#fade,#landscape,.home,.chapters { position: absolute; inset: 0; overflow: hidden; }
 #world canvas { display: block; width: 100%; height: 100%; }
 #screen { pointer-events: none; }
+#screen[aria-busy="true"]::after {
+  content:"正在进入冒险…";position:absolute;left:50%;bottom:6%;transform:translateX(-50%);
+  background:#392219e8;color:#fff2cc;font-size:clamp(14px,1vw,20px);
+  border-radius:2em;padding:.62em 1.1em;white-space:nowrap;
+}
+img[data-art]:not([src]),img[data-loading-asset]:not([src]) {visibility:hidden}
 #screen > * { pointer-events: auto; }
 #stage:is([data-mode=home],[data-mode=chapters]) #world { visibility: hidden; }
 #screen,.performance,.home,#loading { display: grid; place-items: center; }
@@ -399,7 +405,7 @@ window.Valley = window.Valley || {};
   const queue = [];
   const connection = navigator.connection;
   const limited = Boolean(connection?.saveData || /2g/.test(connection?.effectiveType));
-  const limit = limited ? 3 : 6;
+  const limit = limited ? 4 : 8;
   const offline = window.VALLEY_OFFLINE;
   let running = 0, background = 0;
   const stats = {decodeMs:0, retries:0, frames:0, frameMs:0, slowFrames:0};
@@ -409,9 +415,47 @@ window.Valley = window.Valley || {};
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', resolve, {once:true});
     else resolve();
   });
-  async function source(name) {
+  // Each package contains independent WebP files in byte ranges. Keep original
+  // URLs as a fallback if a transfer is interrupted or an image fails to decode.
+  const packages = {"curtain-41f1fe03e98c.bin":{"size":175164,"images":{"opening/dot-1.png":[0,1006],"opening/dot-2.png":[1006,954],"opening/dot-3.png":[1960,998],"opening/flourish.png":[2958,3166],"opening/gold.png":[6124,6396],"opening/left.png":[12520,30448],"opening/pendant.png":[42968,3662],"opening/proscenium.png":[46630,16826],"opening/right.png":[63456,36048],"opening/scroll.png":[99504,20056],"opening/spark.png":[119560,1504],"opening/stage.webp":[121064,6874],"opening/title.png":[127938,27626],"opening/track.png":[155564,19600]}},"title-b4d8630c23eb.bin":{"size":459874,"images":{"c-sky.webp":[0,97052],"clouds.webp":[97052,18384],"c-ridge.png":[115436,115814],"c-valley.png":[231250,97820],"c-falls.png":[329070,824],"a-mill-0.png":[329894,2442],"c-balloon-air.png":[332336,2418],"canopy-v2.webp":[334754,17120],"c-flowers.png":[351874,10216],"ui-logo.png":[362090,23142],"ui-wood.png":[385232,15412],"ui-ledge.png":[400644,8490],"thigh.webp":[409134,11728],"shin.webp":[420862,8806],"walk-body.webp":[429668,15762],"walk-hand.webp":[445430,2286],"walk-sword.webp":[447716,4740],"walk-cape.webp":[452456,2890],"walk-near.webp":[455346,2312],"walk-far.webp":[457658,2216]}},"chapter-622b5e5c63d8.bin":{"size":353828,"images":{"ui-back.png":[0,5908],"ui-crystal.png":[5908,11084],"ui-badge.png":[16992,9982],"ui-house.png":[26974,42314],"ui-island.png":[69288,6626],"ui-flag.png":[75914,2472],"ui-star.png":[78386,4388],"ui-dim-star.png":[82774,3974],"ui-theatre.png":[86748,42550],"ui-note.png":[129298,19528],"a-crystal-1.png":[148826,1526],"ui-village.webp":[150352,66804],"ui-cavern.webp":[217156,45212],"ui-islands.webp":[262368,60240],"ui-summit.webp":[322608,31220]}},"hero-2497635a3b1d.bin":{"size":949050,"images":{"walk-frames.webp":[0,121860],"run-frames.webp":[121860,72754],"jump-frames.webp":[194614,464626],"attack-frames.webp":[659240,289810]}},"forest-510586c940a7.bin":{"size":646952,"images":{"a-sky.webp":[0,82600],"a-lift.png":[82600,3636],"a-sling.png":[86236,3430],"a-cord.png":[89666,922],"a-cart.png":[90588,5144],"a-patrol.png":[95732,3372],"a-crystal-0.png":[99104,1430],"a-crystal-2.png":[100534,1456],"a-balloon.png":[101990,2900],"a-mill-1.png":[104890,2298],"a-vine-0.png":[107188,6010],"a-vine-1.png":[113198,1874],"a-vine-2.png":[115072,9156],"a-vine-3.png":[124228,6512],"a-track.png":[130740,6866],"a-flowers.png":[137606,15068],"a-land.png":[152674,106732],"a-ridge.png":[259406,91378],"a-valley.png":[350784,87848],"a-falls.png":[438632,726],"a-canopy.png":[439358,15906],"a-light.png":[455264,1540],"a-water.png":[456804,3492],"start-land.png":[460296,114026],"pond-v2.webp":[574322,37348],"gem.png":[611670,1134],"crate.png":[612804,1696],"merchant.png":[614500,5344],"ui-coin.png":[619844,10930],"ui-heart.png":[630774,3442],"ui-pause.png":[634216,5774],"ui-square.png":[639990,6962]}},"cave-543c6b1fe3c7.bin":{"size":306930,"images":{"b-rock.webp":[0,104112],"sun-gate-v2.webp":[104112,59638],"b-box.png":[163750,3570],"b-base.png":[167320,1290],"b-button.png":[168610,1118],"b-mushroom.png":[169728,1396],"b-crystal-0.png":[171124,970],"b-crystal-1.png":[172094,984],"b-crystal-2.png":[173078,1028],"b-blue.png":[174106,848],"b-portal.png":[174954,57208],"b-arch.png":[232162,5208],"b-foreground.png":[237370,14282],"b-land.png":[251652,54402],"b-light.png":[306054,876]}},"summit-82a6a91b060e.bin":{"size":141878,"images":{"c-vine-0.png":[0,4404],"c-vine-1.png":[4404,1004],"c-vine-2.png":[5408,6654],"c-vine-3.png":[12062,4948],"c-pole.png":[17010,1352],"c-flag.png":[18362,1610],"c-balloon.png":[19972,1740],"c-spring.png":[21712,2990],"c-raft.png":[24702,4904],"c-crystal-0.png":[29606,808],"c-crystal-1.png":[30414,810],"c-crystal-2.png":[31224,884],"c-crystal-3.png":[32108,804],"c-crystal-4.png":[32912,836],"c-crystal-5.png":[33748,810],"c-land.png":[34558,102740],"c-light.png":[137298,938],"c-pool.png":[138236,3642]}},"pause-b77aa0a2818b.bin":{"size":62510,"images":{"ui-cap.png":[0,3220],"ui-left.png":[3220,9970],"ui-right.png":[13190,9008],"ui-rail.png":[22198,6278],"ui-post.png":[28476,744],"ui-paper.png":[29220,4158],"ui-fibre.png":[33378,10024],"ui-banner.png":[43402,19108]}},"dialogue-af748f9f0583.bin":{"size":42790,"images":{"ui-dialogue.png":[0,25612],"ui-portrait.png":[25612,17178]}},"result-aa95e924dbaa.bin":{"size":51230,"images":{"ui-defeat.png":[0,22052],"ui-victory.png":[22052,27196],"ui-boards.png":[49248,1982]}}};
+  const packedImages = new Map(), downloads = new Map(), objectUrls = new Map();
+  for (const [file,pack] of Object.entries(packages)) {
+    for (const [name,range] of Object.entries(pack.images)) packedImages.set(name,{file,range});
+  }
+  function download(file) {
+    if (!downloads.has(file)) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(),16000);
+      const request = fetch('runtime/'+file,{signal:controller.signal}).then(async response=>{
+        if (!response.ok) return null;
+        const blob = await response.blob();
+        return blob.size===packages[file].size ? blob : null;
+      }).catch(()=>null).finally(()=>clearTimeout(timer));
+      downloads.set(file,request);
+    }
+    return downloads.get(file);
+  }
+  function preloadGroup(key) {
+    if (offline) return;
+    for (const name of groups[key]) {
+      const pack=packedImages.get(name);
+      if (pack) download(pack.file);
+    }
+  }
+  async function source(name, original = false) {
     const file = items[name].file;
-    if (!offline) return 'runtime/' + file;
+    if (!offline) {
+      const pack=packedImages.get(name);
+      if (pack && !original) {
+        const blob=await download(pack.file);
+        if (blob) {
+          const [start,length]=pack.range;
+          if (!objectUrls.has(name)) objectUrls.set(name,URL.createObjectURL(blob.slice(start,start+length,'image/webp')));
+          return objectUrls.get(name);
+        }
+      }
+      return 'runtime/' + file;
+    }
     // Deferred blocks can still be arriving when the first paint occurs.
     if (!document.getElementById(file)) await parsed;
     const block = document.getElementById(file);
@@ -419,8 +463,8 @@ window.Valley = window.Valley || {};
     return block.textContent;
   }
   async function decode(entry) {
-    const url = await source(entry.name);
     for (let attempt = 0; ; attempt++) {
+      const url = await source(entry.name,attempt > 0);
       const img = entry.node || new Image();
       img.decoding = 'async';
       img.fetchPriority = entry.priority === 0 ? 'high' : 'low';
@@ -488,13 +532,17 @@ window.Valley = window.Valley || {};
     return entry.promise;
   }
   async function group(key, priority = 0) {
+    if (!priority) preloadGroup(key);
     const pairs = await Promise.all(groups[key].map(async name => [name, await image(name, priority)]));
     return Object.fromEntries(pairs);
   }
   function loadingSnapshot() {
     let loaded = 0, failed = 0, bytes = 0;
     for (const entry of cache.values()) {
-      if (entry.status === 'loaded') {loaded++; bytes += items[entry.name].bytes;}
+      if (entry.status === 'loaded') {
+        loaded++;
+        bytes += objectUrls.has(entry.name) ? packedImages.get(entry.name).range[1] : items[entry.name].bytes;
+      }
       if (entry.status === 'failed') failed++;
     }
     return {loaded, failed, total:cache.size, bytes, progress:loaded / Math.max(1,cache.size)};
@@ -539,12 +587,18 @@ window.Valley = window.Valley || {};
     opening.length = 0;
     for (const name of groups.opening) {
       cache.delete(name);
+      if (objectUrls.has(name)) URL.revokeObjectURL(objectUrls.get(name));
+      objectUrls.delete(name);
+      const pack=packedImages.get(name);
+      if (pack) downloads.delete(pack.file);
     }
   }
   const required = [...groups.opening,...groups.menu,...groups.idle];
   function progress() {
     return required.filter(name => cache.get(name)?.status === 'loaded').length / (required.length+1);
   }
+  preloadGroup('opening');
+  preloadGroup('menu');
   const opening = [...document.querySelectorAll('[data-loading-asset]')];
   const openingReady = Promise.all(opening.map(async node => {
     const asset = await image(node.dataset.loadingAsset,0,node);
@@ -629,7 +683,9 @@ window.Valley = window.Valley || {};
     const column=cell%8,row=Math.floor(cell/8);
     // All four clips share a foot pivot. The jump video has a closer crop.
     const scale=state.clip==='jump' ? .545 : 2*pixel;
-    ctx.drawImage(sheet,column*280,row*256,280,256,-140*scale,-246*scale,280*scale,256*scale);
+    // The small and original atlases have identical grids and pivots.
+    const sw=sheet.naturalWidth/8, sh=sw*256/280;
+    ctx.drawImage(sheet,column*sw,row*sh,sw,sh,-140*scale,-246*scale,280*scale,256*scale);
     if(state.clip==='attack')slashEffect(ctx,point(35,-44),state.slash);
   }
   function stride(phase,runMix,pace){
@@ -1263,7 +1319,7 @@ Valley.artBounds = {
   const layerInfo=[
     {id:'sky',name:'天空与远处洞壁',speed:.28},
     {id:'ridge',name:'山脉与风车塔',speed:.54},
-    {id:'distant',name:'山谷与瀑布',speed:.77},
+    {id:'distant',name:'山谷与瀑布',speed:.54},
     {id:'balloon',name:'热气球',speed:.36},
     {id:'mill',name:'风车叶片',speed:.54},
     {id:'terrain',name:'地形与建筑',speed:1},
@@ -1290,10 +1346,10 @@ Valley.artBounds = {
       this.textures = new Map();
       this.planes = new Map();
       this.gems = [];
-      this.renderer=new THREE.WebGLRenderer({alpha:false,antialias:true});
+      this.renderer=new THREE.WebGLRenderer({alpha:false,antialias:false});
       this.renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.75));
       this.renderer.outputColorSpace=THREE.SRGBColorSpace;
-      this.renderer.setClearColor(0x69bfc7);
+      this.renderer.setClearColor(0x1b1823);
       this.renderer.domElement.setAttribute('aria-hidden','true');
       this.renderer.domElement.classList.add('scene-art');
       host.append(this.renderer.domElement);
@@ -1348,6 +1404,11 @@ Valley.artBounds = {
       if (!tex) {
         tex = source instanceof HTMLCanvasElement ? new THREE.CanvasTexture(source) : new THREE.Texture(source);
         tex.colorSpace = THREE.SRGBColorSpace;
+        // Animated canvases are refreshed in place. Never rebuild mipmaps for every step.
+        if (source instanceof HTMLCanvasElement) {
+          tex.generateMipmaps=false;
+          tex.minFilter=THREE.LinearFilter;
+        }
         tex.needsUpdate = true;
         this.textures.set(source, tex);
       }
@@ -1379,14 +1440,22 @@ Valley.artBounds = {
       const dx=start?V.approachMap.x:0,dy=start?V.approachMap.y:0;
       const airship=start?this.cut('a-balloon',1.5,L.balloon,scale,dx,dy):this.cut('c-balloon-air',1.5,L.balloon);
       region.drifts.push(airship);
-      if(start){
-        for(let i=0;i<2;i++)region.rotors.push(this.cut('a-mill-'+i,1.2,L.mill,scale,dx,dy));
-      }
+      // The panorama has one tower. Its hub is in panorama coordinates, not
+      // the local coordinates of the foreground mine-cart artwork.
+      if(start) region.rotors.push(this.art('a-mill-0.png',1508,102,86,76,1.2,L.mill));
       region.flows.push(this.cut(prefix+'-falls',2.1,L.distant));
       this.cut(prefix+'-land',5,L.terrain,start?scale:1,dx,dy);
       this.cut(prefix+'-flowers',18,L.leaves,start?scale:1,dx,dy);
-      this.cut('a-canopy',19,L.leaves,scale,dx,dy);
-      for(let i=0;i<4;i++)region.vines.push(this.cut(prefix+'-vine-'+i,18.5,L.leaves,start?scale:1,dx,dy));
+      const canopy=this.cut('a-canopy',19,L.leaves,scale,dx,dy);
+      // Overscan the cut edges of the branch and keep the vines attached.
+      canopy.position.x+=3; canopy.scale.x=1.025;
+      canopy.position.y+=2; canopy.scale.y=1.05;
+      for(let i=0;i<4;i++){
+        // The second cut contains isolated leaf tips. Nest them in the neighbouring vine.
+        const vine=this.cut(prefix+'-vine-'+i,18.5,L.leaves,start?scale:1,dx,dy);
+        if(i===1)vine.userData.x=region.vines[0].userData.x+7;
+        region.vines.push(vine);
+      }
       region.lights.push(this.cut(prefix+'-light',7,L.objects,start?scale:1,dx,dy));
     }
     setupForest(){
@@ -1403,7 +1472,7 @@ Valley.artBounds = {
       this.crate=this.art('crate.png',802,499,54,62,7,L.objects);
       this.merchant=this.art('merchant.png',146,462,56,69,11,L.actors);
       const crown=sheet(910,185,c=>c.drawImage(this.images['canopy-v2.webp'],0,0,910,185,0,0,910,185));
-      this.mesh(crown,455,92.5,910,185,18,L.leaves);
+      this.mesh(crown,453,91,916,188,18,L.leaves);
       const ring=sheet(100,60,c=>{
           c.strokeStyle='#fff5d0';c.lineWidth=8;c.shadowColor='#ffe9b6';c.shadowBlur=5;
           c.beginPath();c.ellipse(50,30,37,15,0,0,V.TAU);c.stroke();
@@ -1422,6 +1491,27 @@ Valley.artBounds = {
       const region=this.regions.cave;
       const B=this.regions.cave.layers;
       this.art('b-rock.webp',672,378,1344,756,0,B.sky);
+      // The painted roof above the two doors ends abruptly at rows 91/99.
+      // Continue the matching rock silhouettes with a feathered overlap.
+      const roof=this.images['b-rock.webp'];
+      const overhang=(x,sourceX,w,y)=>{
+        const strip=sheet(w,64,c=>{
+          c.translate(w,0); c.scale(-1,1);
+          c.drawImage(roof,sourceX,y-32,w,64,0,0,w,64);
+          c.globalCompositeOperation='destination-in';
+          const fade=c.createLinearGradient(0,0,0,64);
+          fade.addColorStop(0,'transparent');fade.addColorStop(.4,'black');
+          fade.addColorStop(.55,'black');fade.addColorStop(1,'transparent');
+          c.fillStyle=fade;c.fillRect(0,0,w,64);
+          const edge=c.createLinearGradient(0,0,w,0);
+          edge.addColorStop(0,'transparent');edge.addColorStop(.08,'black');
+          edge.addColorStop(.92,'black');edge.addColorStop(1,'transparent');
+          c.fillStyle=edge;c.fillRect(0,0,w,64);
+        });
+        this.mesh(strip,x+w/2,y,w,64,.1,B.sky);
+      };
+      overhang(0,899,309,91);
+      overhang(1238,1128,106,99);
       this.cut('b-land',5,B.terrain);
       this.cut('b-foreground',18,B.leaves);
       region.lights.push(this.cut('b-light',7,B.objects));
@@ -1430,7 +1520,15 @@ Valley.artBounds = {
       this.cut('b-base',6.5,B.objects);
       this.button=this.cut('b-button',7,B.objects);
       this.box=this.cut('b-box',9,B.objects);
-      this.art('b-arch.png',1127,234,174,158,5.6,B.terrain).scale.x=-1;
+      // The right edge of the source crop contains part of the old HUD.
+      // Use two matching stone halves around the moving gate.
+      const arch=sheet(174,158,c=>{
+        const half=this.images['b-arch.png'];
+        c.drawImage(half,0,0,87,158,0,0,87,158);
+        c.translate(174,0);c.scale(-1,1);
+        c.drawImage(half,0,0,87,158,0,0,87,158);
+      });
+      this.mesh(arch,1127,234,174,158,5.6,B.terrain);
       this.gate=this.art('sun-gate-v2.webp',1126,240,99,148,7,B.objects);
       this.gate.material.color.setHex(0xafa5b9);
       this.circuit=sheet(530,420,()=>{});
@@ -1546,7 +1644,8 @@ Valley.artBounds = {
         r.scale.set(12+f*63,6+f*36,1);r.rotation.z=.1+f*.23;
         r.material.opacity=Math.sin(f*Math.PI)*.60;
       });
-      this.water.position.x=this.water.userData.x+Math.sin(t*1.4)*5;
+      this.water.scale.x=1.09;
+      this.water.position.x=this.water.userData.x+Math.sin(t*1.4)*2;
       this.water.material.opacity=.66;
       const {lift,cart}=s.platforms;
       this.lift.position.y=-lift.y-19.4;this.strap.position.y=-lift.y+34;
@@ -1623,10 +1722,8 @@ Valley.artBounds = {
       const aspect=frameAspect??w/h;
       const halfH=Math.min(height,bounds.h,bounds.w/aspect)/2,halfW=halfH*aspect;
       const cx=clamp(x,halfW,bounds.w-halfW),cy=clamp(y,halfH,bounds.h-halfH);
-      // Ease from the original village grading to the two new paintings as the hoist passes.
-      const village=room==='forest'?1-V.smooth((cx-590)/530):0;
-      this.renderer.domElement.style.filter=village>0?
-        `saturate(${1-.31*village}) contrast(${1-.09*village}) brightness(${1-.01*village}) blur(${.36*village}px)`:'none';
+      // Keep the GPU surface stable while scrolling. A viewport-wide animated
+      // CSS blur previously resampled the entire frame at every camera step.
       if (this.visibleRoom !== room) {
         if (this.visibleRoom) this.regions[this.visibleRoom].group.visible=false;
         this.regions[room].group.visible=true;
@@ -1635,29 +1732,21 @@ Valley.artBounds = {
       const {layers}=this.regions[room];
       for(const {id,speed} of layerInfo){
         const group=layers[id];
-        // The edge of the back plate must always extend beyond the view. Stay inside the cave's padded seams.
+        // A foreground crop must stay on its collision surface, even at the
+        // right edge. Only the independent panorama and airship can drift.
         const offset=(cx-bounds.w/2)*(1-speed);
-        group.position.x=room==='cave'?clamp(offset,-3,3):id==='leaves'?clamp(offset,-5,5):offset;
+        group.position.x=(room==='forest' && id!=='leaves') ? offset : 0;
       }
+      // Single render pass. Very wide displays get symmetric side margins
+      // instead of another, differently scaled copy of the scenery.
       const width=Math.min(w,Math.round(h*aspect));
-      const heightPx=Math.min(h,Math.round(w/aspect));
-      const inset=width<w||heightPx<h;
-      if(inset){
-        // Extend only the existing sky or rock backdrop beyond the playable frame.
-        const backH=Math.min(bounds.h,bounds.w*h/w)/2;
-        this.setCamera(bounds.w/2,bounds.h/2,backH*w/h,backH);
-        this.renderer.render(layers.sky,this.camera);
-        const left=Math.floor((w-width)/2),bottom=Math.floor((h-heightPx)/2);
-        this.renderer.setViewport(left,bottom,width,heightPx);
-        this.renderer.setScissor(left,bottom,width,heightPx);
-        this.renderer.setScissorTest(true);
-      }
+      const inset=width<w;
+      if(inset) this.renderer.setViewport(Math.floor((w-width)/2),0,width,h);
       this.setCamera(cx,cy,halfW,halfH);
       this.renderer.render(this.scene,this.camera);
       V.assets.stats.textures = this.renderer.info.memory.textures;
       V.assets.stats.drawCalls = this.renderer.info.render.calls;
       if(inset){
-        this.renderer.setScissorTest(false);
         this.renderer.setViewport(0,0,w,h);
       }
     }
@@ -2622,11 +2711,22 @@ Valley.artBounds = {
     level.input('Context',false);
   }
   const actions = {
-    start() {
+    start: async () => {
+      if (entering) return;
+      entering=true;
+      screen.setAttribute('aria-busy','true');
+      try {
+        await T.loadUIAssets('chapters');
+      } catch(error) {
+        screen.querySelector('[data-do=start]').textContent='重新加载章节';
+        return;
+      } finally {
+        screen.removeAttribute('aria-busy');
+        entering=false;
+      }
       assets.mark('adventure');
       ui.chapter=0;
       show('chapters');
-      background(T.loadUIAssets('chapters'));
       if (!assets.limited) {
         background(playable('forest'));
         background(T.loadUIAssets('previews',2));
@@ -2778,7 +2878,7 @@ Valley.artBounds = {
     if(!loadingScene||loadingState==='opening'||loadingState==='closed')return;
     loadingState='opening';loadingScene.classList.add('opening');loadingScene.setAttribute('aria-busy','false');
     const reduced=reduce.matches;
-    const duration=reduced?0:620;
+    const duration=reduced?0:380;
     const play=(element,keyframes,options)=>element.animate(keyframes,{fill:'forwards',...options});
     const playAll=(selector,keyframes,options)=>[...loadingScene.querySelectorAll(selector)].map(element=>play(element,keyframes,options));
     const moving=[
@@ -2786,7 +2886,7 @@ Valley.artBounds = {
       play(openingPart('.opening-right'),[{transform:'translateX(0)'},{transform:'translateX(112%)'}],{duration,easing:'cubic-bezier(.64,.02,.76,.38)'}),
       play(openingPart('.opening-proscenium'),[{opacity:1,transform:'translateX(-50%) translateY(0)'},{opacity:0,transform:'translateX(-50%) translateY(-4%)'}],{duration:Math.max(0,duration-100),delay:reduced?0:70,easing:'ease-in'}),
       ...playAll('.opening-pendant,.opening-spark',[{opacity:1},{opacity:0}],{duration:Math.round(duration*.65),delay:reduced?0:50}),
-      play(openingPart('.opening-backdrop'),[{opacity:1},{opacity:0}],{duration:reduced?0:260,delay:reduced?0:360,easing:'ease-out'})
+      play(openingPart('.opening-backdrop'),[{opacity:1},{opacity:0}],{duration:reduced?0:170,delay:reduced?0:210,easing:'ease-out'})
     ];
     await Promise.all(moving.map(animation => animation.finished.catch(() => {})));
     for (const animation of loadingScene.getAnimations({subtree:true})) animation.cancel();
@@ -2799,7 +2899,6 @@ Valley.artBounds = {
     assets.stats.menuDecodeMs = assets.stats.decodeMs;
     assets.releaseOpening();
     if (!assets.limited) {
-      background(T.loadUIAssets('chapters',1));
       if (window.requestIdleCallback) requestIdleCallback(warmStart);
       else requestAnimationFrame(warmStart);
     }
@@ -2814,6 +2913,10 @@ Valley.artBounds = {
       await show('home');
       paintKnight(performance.now());
       assets.mark('menu-ready');
+      if (!assets.limited) {
+        background(T.loadUIAssets('chapters',1));
+        background(assets.ensureEngine());
+      }
       loadingState = 'ready';
     } catch (error) {
       console.error(error);
@@ -2838,7 +2941,7 @@ Valley.artBounds = {
   }
   loadingScene?.querySelectorAll('.opening-spark').forEach(twinkleStar);
   const narrowestRoom=Math.min(...Object.values(V.rooms).map(room=>room.w));
-  // Both routes span the room width. Keep these vertical bounds even on ultrawide screens.
+  // Preserve all playable levels, including on ultrawide screens.
   const cameraProfiles={
     cave:   {top:88,bottom:704},  // Arches, portal and the lower pressure plate path.
     summit: {top:32,bottom:714}   // Flag, jump clearance and the bottom of the raft.
@@ -2850,17 +2953,27 @@ Valley.artBounds = {
     if(profile){
       const bounds=V.rooms[level.room];
       const height=V.clamp(bounds.w/ratio,profile.bottom-profile.top,bounds.h);
-      // The whole playable area is the dead zone, including jumps and the portal ride.
-      if(view.room!==level.room)view.reveal=reduce.matches ? 1 : 0;
+      const aspect=Math.min(ratio,bounds.w/height);
+      const half=height*aspect/2;
+      // Keep the full route on landscape screens. On narrow screens pan across
+      // the same continuous painting, with a small look-ahead when running.
+      const lead=V.clamp(p.vx*.18,-half*.22,half*.22);
+      const aim=V.clamp(p.x+lead,half,bounds.w-half);
+      if(view.room!==level.room||view.spawn!==level.spawnSerial||view.aspect!==aspect) {
+        view.x=aim;
+        view.reveal=reduce.matches ? 1 : 0;
+      }
+      view.x=V.clamp(V.lerp(view.x,aim,1-Math.exp(-dt*9)),p.x-half*.46,p.x+half*.46);
+      view.x=V.clamp(view.x,half,bounds.w-half);
       view.reveal=Math.min(1,view.reveal+dt/.22);
+      view.spawn=level.spawnSerial;
       view.room=level.room;
-      view.x=bounds.w/2;
       view.y=V.clamp(bounds.h/2,profile.bottom-height/2,profile.top+height/2);
-      view.aspect=bounds.w/height;
+      view.aspect=aspect;
       view.h=height*V.lerp(.97,1,V.smooth(view.reveal));
       return;
     }
-    const height=Math.min(537,narrowestRoom/ratio);
+    const height=Math.min(ratio<1 ? V.rooms.forest.h : 537,narrowestRoom/ratio);
     const lead=Math.min(110,height*ratio*.17);
     const aimX=p.x+lead*(p.facing>0?1:-.48);
     const aimY=p.y-height*.245;

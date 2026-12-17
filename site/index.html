@@ -56,31 +56,22 @@ a{color:inherit}
 body.hovering #gl{cursor:pointer}
 body.dragging #gl{cursor:grabbing}
 
-/* ---------- loader ---------- */
-#loader{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:radial-gradient(circle at 50% 45%,#fff 0,#F6F0E8 45%,#EDE9F1 100%);transition:opacity .8s,visibility .8s}
-#loader.done{opacity:0;visibility:hidden}
-#loader .lbrand{position:absolute;top:clamp(8px,3vh,28px);left:50%;transform:translateX(-50%);width:min(136px,17vh);height:auto;filter:drop-shadow(0 3px 5px #795d4533)}
-#loader .ring{position:relative;width:220px;height:220px;margin-inline:auto}
-#loader .ring i{position:absolute;left:50%;top:50%;width:18px;height:18px;margin:-9px;border-radius:50%;opacity:0;transform:scale(.3);transition:opacity .35s,transform .45s cubic-bezier(.3,1.6,.5,1);box-shadow:inset -3px -4px 6px rgba(0,0,0,.12),inset 3px 3px 5px rgba(255,255,255,.7)}
-#loader .ring i.on{opacity:1;transform:scale(1)}
-#loader .pct{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--f-display);font-size:46px}
-#loader .pct>span{position:relative;line-height:1}
-#loader .pct small{position:absolute;left:100%;bottom:.2em;font-size:18px;color:var(--accent);margin-left:2px}
-#loader .ltxt{margin-top:22px;text-align:center;font-size:17px}
-#loader .lsub{color:var(--muted);font-size:12px;letter-spacing:.14em;text-transform:uppercase;position:absolute;bottom:26px;left:0;right:0;text-align:center}
-.load-actions{width:min(360px,calc(100vw - 48px));margin:18px auto 0;text-align:center}
-.load-error{margin:0 0 14px;color:#8d4037;font-size:14px;line-height:1.6}
-.load-actions button{min-height:42px;margin:4px;padding:9px 16px;border:0;border-radius:999px;background:var(--ink);color:#fff;font-weight:700}
-.load-actions button.secondary{background:rgba(28,35,66,.08);color:var(--ink)}
-#loader.failed .ring{opacity:.7}
-
-@media(max-height:440px){
-  #loader .ring{width:clamp(140px,44vh,192px);height:auto;aspect-ratio:1}
-  #loader .ring i{width:14px;height:14px;margin:-7px}
-  #loader .ltxt{margin-top:10px}
-  #loader .lsub{bottom:10px}
-}
-
+/* Real room still under the interactive navigation while WebGL starts. */
+#room-preview,#room-preview img { position:fixed;inset:0;width:100%;height:100%;object-fit:cover }
+#room-preview { background:#dfc9cb;pointer-events:none;transition:opacity .28s;z-index:2 }
+#room-preview img { color:transparent }
+.room-ready #room-preview { opacity:0;visibility:hidden;transition:opacity .28s,visibility 0s .28s }
+body:not(.room-ready) #labels,body:not(.room-ready) .tools { visibility:hidden }
+body.flat #room-preview {opacity:.2}
+#loader {position:fixed;right:max(18px,env(safe-area-inset-right));bottom:max(24px,env(safe-area-inset-bottom));z-index:10;
+  max-width:calc(100vw - 36px);color:#513827;background:rgba(255,251,242,.92);border-radius:20px;
+  box-shadow:0 3px 18px #63493320;padding:9px 15px;font-size:13px;pointer-events:none}
+#loader.done,.popen #loader {display:none}
+#loader.failed {pointer-events:auto}
+#loader progress {display:block;width:100%;height:4px;margin-top:4px;accent-color:#9e503b}
+#load-error {margin:0 0 6px}
+#load-actions button {background:transparent;border:0;color:#923d28;font:inherit;cursor:pointer;padding:6px}
+@media(max-width:760px){#loader{bottom:calc(12px + env(safe-area-inset-bottom));font-size:12px}}
 /* ---------- top bar ---------- */
 .topbar{position:fixed;top:0;left:0;right:0;z-index:20;display:flex;align-items:center;gap:12px;padding:calc(14px + env(safe-area-inset-top,0px)) max(18px,env(safe-area-inset-right,0px)) 10px max(18px,env(safe-area-inset-left,0px));color:var(--ui-fg);pointer-events:none}
 .topbar>*{pointer-events:auto}
@@ -308,6 +299,9 @@ body.flat #gl,body.flat #labels{display:none}
 .play{position:absolute;left:12px;bottom:12px;border:0;border-radius:999px;background:rgba(255,253,249,.95);color:var(--ink);font-weight:700;font-size:13px;padding:8px 14px;display:flex;gap:6px;align-items:center;transition:background .2s}
 .play:hover{background:var(--lime)}
 .media.playing .play{display:none}
+.media .original-film {position:absolute;top:12px;left:12px;z-index:2;background:rgba(24,27,40,.72);color:white;
+  padding:5px 10px;border-radius:99px;font-size:12px;text-decoration:none}
+.media.playing .original-film{display:none}
 .media .play-cover{inset:0;display:flex;align-items:flex-end;justify-content:flex-start;padding:12px;background:transparent;border-radius:inherit}
 .media .play-cover span{padding:8px 14px;border-radius:999px;background:rgba(255,253,249,.95)}
 .media .play-cover:hover span,.media .play-cover:focus-visible span{background:var(--lime)}
@@ -583,24 +577,32 @@ body.flat #gl,body.flat #labels{display:none}
 .touch-only{display:none}
 @media (hover:none) and (pointer:coarse){.piano .w,.piano .b{font-size:0}.kbd-only{display:none}.touch-only{display:inline}}
 </style>
-<link rel="stylesheet" href="winter.css">
+<link rel="stylesheet" href="winter.css?v=quick2">
 <link rel="stylesheet" href="vendor/react-bits/panels.css">
-<script src="winter-prints.js"></script>
-<script src="winter-assets.js"></script>
-<script src="winter-room.js?v=gift-motion-20261211"></script>
-<script src="seat-motion.js?v=seat-handoff-1"></script>
-<script src="room-walking.js?v=section-seats-20261214"></script>
-<script src="avatar-materials.js"></script>
-<script src="outdoor-environment.js?v=sunset-20261214"></script>
+<script defer src="vendor/three.min.js"></script>
+<script defer src="vendor/GLTFLoader.js"></script>
+<script defer src="vendor/meshopt-decoder.js"></script>
+<script defer src="winter-prints.js?v=quick2"></script>
+<script defer src="winter-assets.js"></script>
+<script defer src="winter-room.js?v=quick2"></script>
+<script defer src="seat-motion.js?v=seat-handoff-1"></script>
+<script defer src="room-walking.js?v=section-seats-20261214"></script>
+<script defer src="avatar-materials.js"></script>
+<script defer src="outdoor-environment.js?v=sunset-20261214"></script>
 </head>
 <body data-time="sunset">
+<picture id="room-preview">
+  <source media="(max-aspect-ratio: 3/4)" srcset="media/room-tall.webp">
+  <source media="(max-aspect-ratio: 5/4)" srcset="media/room-square.webp">
+  <img src="media/room-wide.webp" fetchpriority="high" alt="">
+</picture>
 <canvas id="gl"></canvas>
 <div id="flat"><div class="flatgrid" id="flatgrid"></div></div>
 <div id="labels"></div>
 <div class="bubble" id="mebub"></div>
 
 <header class="topbar">
-  <button class="logo" id="logo" type="button"><img src="media/ayi-studio-cloud.webp" alt="ayi studio，返回小屋首页" width="496" height="380" draggable="false"><img class="sunset-logo" src="media/ayi-studio-sunset.webp" alt="" width="560" height="448" draggable="false"></button>
+  <button class="logo" id="logo" type="button"><img src="media/ayi-studio-cloud-lite.webp" alt="ayi studio，返回小屋首页" width="496" height="380" draggable="false"><img class="sunset-logo" src="media/ayi-studio-sunset-lite.webp" alt="" width="560" height="448" draggable="false"></button>
   <nav class="nav" id="nav"></nav>
   <div class="tools"><div id="environment-controls" hidden>
       <button id="environment-time" type="button" class="weather-toggle" aria-label="时段"></button>
@@ -630,20 +632,13 @@ body.flat #gl,body.flat #labels{display:none}
 </div>
 <div class="toast" id="toast"></div>
 
-<div id="loader">
-  <img class="lbrand" src="media/ayi-studio-cloud.webp" width="496" height="380" alt="ayi studio" fetchpriority="high">
-  <div>
-    <div class="ring" id="ring" role="progressbar" aria-label="小屋加载进度" aria-valuenow="0">
-      <div class="pct"><span><span id="pct">0</span><small>%</small></span></div>
-    </div>
-    <div class="ltxt" id="ltxt">正在布置房间…</div>
+<div id="loader" role="status">
+  <div id="load-status">正在开启 3D 互动<progress aria-label="3D 小屋加载进度" max="1"></progress></div>
+  <div id="load-actions" hidden>
+    <p id="load-error">3D 暂未开启，仍可浏览全部作品。</p>
+    <button id="load-retry" type="button">重试 3D</button>
+    <button id="load-flat" type="button">浏览平面版</button>
   </div>
-  <div class="load-actions" id="load-actions" hidden>
-    <p class="load-error" id="load-error" role="alert"></p>
-    <button id="load-retry" type="button">重新加载</button>
-    <button class="secondary" id="load-flat" type="button">继续浏览平面版</button>
-  </div>
-  <div class="lsub" id="lsub">loading the room</div>
 </div>
 
 <button class="editfab" id="editfab" type="button" hidden>✎ 这是示例内容 · 导入我的内容</button>
@@ -685,7 +680,7 @@ window.SITE = {
     { "id": "about", "type": "about", "label": "关于", "en": "about", "style": "profile",
       "demo": false, "title": "我是ruyi", "subtitle": "A curious maker.",
       "data": {
-        "photo": "media/ruyi-badge.png",
+        "photo": "media/ruyi-badge-lite.webp",
         "contact": { "wechat": "1303266394", "phone": "18320095429", "email": "1303266394@qq.com" },
         "bio": "喜欢把模糊的想法变成能用的产品。做过建模、小程序和一些小游戏。这里是我的线上小房间。",
         "profile": [["方向", "AI 产品 · 从 0 到 1"], ["经历", "知乎 · 腾讯 等"], ["MBTI", "INFJ"], ["在做", "一个2D横版小游戏"]],
@@ -716,16 +711,16 @@ window.SITE = {
       "data": {
         "items": [
           {"t": "雨夜便利店", "type": "3D · 场景构建", "d": "将日式街角浓缩为一座可自由观察的微缩世界", "tags": ["微缩景观", "3D 建模", "实时渲染"], "kind": "image", "src": "media/portfolio/assets/rain.jpg", "url": "media/portfolio/works/rain/index.html", "bg": "#F3E9DD"},
-          {"t": "雪夜花火", "type": "CG · 动态影像", "d": "富士山下的烟花雪景从二维画卷延展为立体空间", "tags": ["空间透视", "镜头动效", "视听设计"], "kind": "video", "src": "media/portfolio/works/fuji/fuji-v3-snow-4k60.mp4", "poster": "media/portfolio/works/fuji/poster.jpg", "dur": "0:10", "bg": "#EBE7F0"},
-          {"t": "冰原星境", "type": "CG · 科幻影像", "d": "构建一个冰原与蓝色星体共存的幻想世界，探索科幻场景的影像化表达。", "tags": ["三维建模", "光影渲染", "科幻美学"], "kind": "video", "src": "media/portfolio/works/silver-tide/silver-tide-1080p60.mp4", "poster": "media/portfolio/works/silver-tide/poster.jpg", "dur": "0:09", "bg": "#E1EBF2"},
-          {"t": "银河圣诞树", "type": "创意编程 · 数字艺术", "d": "用一片星河织成圣诞树", "tags": ["Three.js", "粒子特效", "程序化艺术"], "kind": "image", "src": "media/portfolio/works/christmas-tree/preview.png", "url": "media/portfolio/works/christmas-tree/index.html", "bg": "#E4ECE5"}
+          {"t": "雪夜花火", "type": "CG · 动态影像", "d": "富士山下的烟花雪景从二维画卷延展为立体空间", "tags": ["空间透视", "镜头动效", "视听设计"], "kind": "video", "src": "media/portfolio/works/fuji/fuji-v3-snow-4k60.mp4", "stream": "media/portfolio/works/fuji/fuji-v3-snow-4k60-stream.mp4", "poster": "media/portfolio/works/fuji/poster.jpg", "dur": "0:10", "bg": "#EBE7F0"},
+          {"t": "冰原星境", "type": "CG · 科幻影像", "d": "构建一个冰原与蓝色星体共存的幻想世界，探索科幻场景的影像化表达。", "tags": ["三维建模", "光影渲染", "科幻美学"], "kind": "video", "src": "media/portfolio/works/silver-tide/silver-tide-1080p60.mp4", "stream": "media/portfolio/works/silver-tide/silver-tide-1080p60-stream.mp4", "poster": "media/portfolio/works/silver-tide/poster.jpg", "dur": "0:09", "bg": "#E1EBF2"},
+          {"t": "银河圣诞树", "type": "创意编程 · 数字艺术", "d": "用一片星河织成圣诞树", "tags": ["Three.js", "粒子特效", "程序化艺术"], "kind": "image", "src": "media/portfolio/works/christmas-tree/preview-lite.webp", "url": "media/portfolio/works/christmas-tree/index.html", "bg": "#E4ECE5"}
         ]
       } },
     { "id": "products", "type": "products", "label": "产品", "en": "projects", "style": "carousel",
       "demo": false, "title": "互动产品", "subtitle": "Things I build.",
       "data": {
         "items": [
-          {"t": "溪谷冒险", "type": "游戏 · 横版冒险", "desc": "矿车机关与场景探索，构建一段充满童趣的冒险。", "tags": ["游戏美术", "关卡设计", "玩法开发"], "poster": "media/portfolio/assets/valley-adventure.png", "url": "media/portfolio/works/valley/index.html?v=20261215-firstload", "bg": "#DFEAD7", "fg": "#403B32"},
+          {"t": "溪谷冒险", "type": "游戏 · 横版冒险", "desc": "矿车机关与场景探索，构建一段充满童趣的冒险。", "tags": ["游戏美术", "关卡设计", "玩法开发"], "poster": "media/portfolio/assets/valley-adventure-lite.webp", "url": "media/portfolio/works/valley/index.html?v=20261217-scenes", "bg": "#DFEAD7", "fg": "#403B32"},
           {"t": "魔女飞行", "type": "游戏 · 3D 探索", "desc": "化身带着黑猫的小魔女，骑着扫帚穿梭于海港、风车与屋顶之间，体验一场没有固定路线的自由飞行。", "tags": ["世界构建", "飞行机制", "游戏原型"], "poster": "media/portfolio/works/delivery-day/flight-og.jpg", "url": "media/portfolio/works/delivery-day/index.html?v=twin-cities-20261212", "bg": "#F4E5D9", "fg": "#403B32"},
           {"t": "The Paper Island", "type": "3D · 互动叙事", "desc": "翻开一本可以玩的童话书", "tags": ["纸艺美学", "互动叙事", "3D 动效"], "poster": "media/portfolio/works/paper-island/poster.webp", "url": "media/portfolio/works/paper-island/index.html", "bg": "#E4E8F4", "fg": "#403B32"}
         ]
@@ -1031,7 +1026,12 @@ function mountPanelComponent(host, component, props) {
     instance?.unmount();
     releasePanel = null;
   };
-  if (component === 'Lanyard' && !window.THREE) return;
+  if (component === 'Lanyard' && !window.THREE) {
+    sceneScriptsReady.then(() => {
+      if (active && host.isConnected && window.THREE) mountPanelComponent(host,component,props);
+    });
+    return;
+  }
   Promise.all([import('./vendor/room-react.js'), import(`./vendor/react-bits/${component}.js`)]).then(([react, module]) => {
     if (!active || !host.isConnected) return;
     instance = react.createRoot(host);
@@ -1082,7 +1082,7 @@ const RENDER = {
     const media = (w, i) => {
       if (w.kind === "gallery") return `<div class="gal">${(w.imgs || []).map(g => `<button type="button" style="--ar:${+g[3] || 1}" data-full="${esc(g[1] || g[0])}" data-cap="${esc(g[2] || "")}"><img loading="lazy" decoding="async" src="${esc(g[0])}" alt="${esc(g[2] || "")}"></button>`).join("")}</div>`;
       const vert = w.vertical ? " phone" : "";
-      if (w.kind === "video") return `<div class="media${vert}" data-v="${i}">${w.poster ? `<img loading="lazy" decoding="async" src="${esc(w.poster)}" alt="">` : CAN_UPLOAD ? upSlot(m.id, `items.${i}.poster`) : cover(w.bg, "film", w.dark)}<button type="button" class="play${w.poster ? " play-cover" : ""}" aria-label="播放《${esc(w.t)}》"><span>▶ 播放${w.dur ? " " + esc(w.dur) : ""}</span></button></div>`;
+      if (w.kind === "video") return `<div class="media${vert}" data-v="${i}">${w.stream ? `<a class="original-film" target="_blank" rel="noopener" href="${esc(w.src)}" aria-label="查看《${esc(w.t)}》原片">原画 ↗</a>` : ""}${w.poster ? `<img loading="lazy" decoding="async" src="${esc(w.poster)}" alt="">` : CAN_UPLOAD ? upSlot(m.id, `items.${i}.poster`) : cover(w.bg, "film", w.dark)}<button type="button" class="play${w.poster ? " play-cover" : ""}" aria-label="播放《${esc(w.t)}》"><span>▶ 播放${w.dur ? " " + esc(w.dur) : ""}</span></button></div>`;
       if (w.kind === "image") return `<div class="media${vert}">${w.src ? `<img loading="lazy" decoding="async" src="${esc(w.src)}" alt="${esc(w.t)}" data-full="${esc(w.src)}" style="cursor:zoom-in">` : CAN_UPLOAD ? upSlot(m.id, `items.${i}.src`) : cover(w.bg, w.icon || "camera", w.dark)}</div>`;
       return "";
     };
@@ -1156,7 +1156,7 @@ const INIT = {
     const data = m.data || {};
     bindCopyMail(root, data.contact?.email);
     mountPanelComponent(root.querySelector('.badge-stage'), 'Lanyard', {
-      frontImage: data.photo, backImage: 'media/ruyi-badge-back.png', cardColor: '#faf8f3', strapColor: '#161615', strapWidth: .57,
+      frontImage: data.photo, backImage: 'media/ruyi-badge-back-lite.webp', cardColor: '#faf8f3', strapColor: '#161615', strapWidth: .57,
       size: .72, cornerRadius: .36, strapLength: .24, finish: 'matte', breeze: 0, damping: .78
     });
   },
@@ -1179,13 +1179,22 @@ const INIT = {
     root.querySelectorAll(".media[data-v]").forEach(box => box.querySelector(".play").addEventListener("click", () => {
       const w = items[+box.dataset.v]; if (!w.src) { toast("视频还没放进来：把视频放进文件夹，再在 src 里写路径"); return; }
       const v = document.createElement("video");
-      v.preload = "none"; v.src = w.src; v.controls = true; v.playsInline = true; v.setAttribute("playsinline", ""); v.setAttribute("aria-label", w.t);
+      v.preload = "none"; v.src = w.stream || w.src; v.controls = true; v.playsInline = true; v.setAttribute("playsinline", ""); v.setAttribute("aria-label", w.t);
       if (w.poster) v.poster = w.poster;
       v.addEventListener("play", () => root.querySelectorAll("video").forEach(other => { if (other !== v) other.pause(); }));
       v.addEventListener("waiting", () => { box.dataset.videoState = "buffering"; });
       v.addEventListener("playing", () => { delete box.dataset.videoState; });
       v.addEventListener("canplay", () => { delete box.dataset.videoState; });
-      v.addEventListener("error", () => { v.remove(); box.classList.remove("playing"); delete box.dataset.videoState; toast("视频加载失败，请重新播放"); });
+      v.addEventListener("error", () => {
+        if (!v.isConnected) return;
+        if (w.stream && v.getAttribute("src") === w.stream) {
+          v.src = w.src;
+          v.play().catch(() => {});
+          return;
+        }
+        v.remove(); box.classList.remove("playing"); delete box.dataset.videoState;
+        toast("视频加载失败，请重新播放");
+      });
       box.append(v); box.classList.add("playing");
       box.dataset.videoState = "buffering";
       v.play().catch(() => { if (v.isConnected && !v.error) toast("请使用播放器中的播放键"); });
@@ -1601,6 +1610,7 @@ function goTo(id, revealAfter) {
   if (id === "home") { clearTimeout(goTo.t); closePanel(); $("#hero").classList.remove("away"); $("#hint").classList.remove("away"); $("#labels").classList.remove("away"); SCENE_API && SCENE_API.home(); return; }
   const m = MOD(id); if (!m) return;
   $("#hero").classList.add("away"); $("#hint").classList.add("away"); $("#labels").classList.add("away");
+  if (m.type === "hobbies") loadHobbies();
   const delay = SCENE_API ? SCENE_API.focus(id) : 0;
   clearTimeout(goTo.t); goTo.t = setTimeout(() => {
     giftTransition = false;
@@ -1668,32 +1678,18 @@ addEventListener("keydown", e => { if (e.key === "Escape") { if ($("#lightbox").
 /* =====================================================================
    6. 加载动画 + 字体
    ===================================================================== */
-const LOADER = (() => { const ring = $("#ring"), N = 24, cols = ["#FFFDF9", "#F9C6CC", "#E2434F", "#D6F04F", "#AFC3E6", "#F4EEE6"]; const beads = [];
-  for (let i = 0; i < N; i++) { const b = document.createElement("i"), a = i / N * Math.PI * 2 - Math.PI / 2; b.style.left = 50 + Math.cos(a) * 42 + "%"; b.style.top = 50 + Math.sin(a) * 42 + "%"; b.style.background = cols[i % cols.length]; ring.appendChild(b); beads.push(b); }
-  let p = 0, target = .12, completed = false; const iv = setInterval(() => { p += (target - p) * .15; $("#pct").textContent = Math.round(p * 100); ring.setAttribute("aria-valuenow", Math.round(p * 100)); beads.forEach((b, i) => b.classList.toggle("on", i / N < p)); }, 60);
-  return {
-    to(v, txt) { target = Math.max(target, v); if (txt) $("#ltxt").textContent = txt; },
-    fail(message) {
-      clearInterval(iv);
-      $("#loader").classList.add("failed");
-      $("#ltxt").textContent = "小屋暂时没有加载完成";
-      $("#lsub").textContent = "resource load failed · retry to continue";
-      $("#load-error").textContent = message || "网络或浏览器暂时无法完成场景加载，请重试，或先浏览平面版。";
-      $("#load-actions").hidden = false;
-      $("#load-retry").focus({ preventScroll: true });
-    },
-    done() {
-      if (completed) return;
-      completed = true;
-      clearInterval(iv);
-      p = target = 1;
-      $("#pct").textContent = 100;
-      ring.setAttribute("aria-valuenow", 100);
-      beads.forEach(b => b.classList.add("on"));
-      setTimeout(() => { $("#loader").classList.add("done"); document.body.classList.add("room-ready"); scheduleIdleImagePrefetch(); }, 300);
-    }
-  };
-})();
+const LOADER = {
+  to(value) { $("#load-status progress").value = value; },
+  fail() {
+    $("#loader").classList.add("failed");
+    $("#load-status").hidden = true;
+    $("#load-actions").hidden = false;
+  },
+  done() {
+    $("#loader").classList.add("done");
+    document.body.classList.add("room-ready");
+  }
+};
 $("#load-retry").addEventListener("click", () => {
   const url = new URL(location.href);
   url.searchParams.set("loadRetry", String(Date.now()));
@@ -1702,14 +1698,10 @@ $("#load-retry").addEventListener("click", () => {
 $("#load-flat").addEventListener("click", () => {
   document.body.classList.add("flat");
   $("#hint").textContent = "点一点上面的卡片";
+  $("#environment-controls").hidden=true;
   LOADER.done();
 });
-(() => { // 字体：先走国内可访问的镜像，失败再走国际
-  const fam = "family=Gloock&family=Caveat:wght@500;700&family=Instrument+Sans:wght@400;500;600;700&family=Noto+Serif+SC:wght@700;900&family=ZCOOL+KuaiLe&display=swap";
-  const add = (hosts) => { if (!hosts.length) return; const l = document.createElement("link"); l.rel = "stylesheet"; l.href = hosts[0] + "/css2?" + fam; l.onerror = () => { l.remove(); add(hosts.slice(1)); }; document.head.appendChild(l); };
-  add(["https://fonts.googleapis.cn", "https://fonts.googleapis.com"]);
-})();
-
+// Use installed system fonts so the Chinese navigation never waits for a font service.
 
 /* ---------- 自定义房间（不写代码也能搭新场景）：SITE.room ----------
    SITE.scene = "custom"（空房间）或任意内置场景；SITE.room = {
@@ -1829,38 +1821,14 @@ function assetUrl(path) {
   if (retry) url.searchParams.set("_retry", retry);
   return url.href;
 }
-function scheduleIdleImagePrefetch() {
-  const connection = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
-  if (connection?.saveData || /^(slow-2g|2g)$/.test(connection?.effectiveType || "")) return;
-  const works = MODS.find(module => module.type === "works")?.data?.items || [];
-  const products = MODS.find(module => module.type === "products")?.data?.items || [];
-  const aboutPhoto = MODS.find(module => module.type === "about")?.data?.photo;
-  const travelPhoto = MODS.find(module => module.type === "travel")?.data?.cities?.find(city => city.photos?.length)?.photos?.[0]?.src;
-  const candidates = [
-    works.find(item => item.kind === "image")?.src,
-    ...works.filter(item => item.kind === "video").slice(0, 1).map(item => item.poster),
-    ...products.slice(0, 2).map(item => item.poster),
-    aboutPhoto,
-    travelPhoto
-  ].filter((src, index, list) => src && !src.startsWith("data:") && list.indexOf(src) === index);
-  let index = 0;
-  const loadNext = deadline => {
-    let started = 0;
-    while (index < candidates.length && started < 2 && (!deadline || deadline.didTimeout || deadline.timeRemaining() > 8)) {
-      const image = new Image();
-      image.decoding = "async";
-      if ("fetchPriority" in image) image.fetchPriority = "low";
-      image.src = candidates[index++];
-      image.decode?.().catch(() => {});
-      started++;
-    }
-    if (index < candidates.length) {
-      if (window.requestIdleCallback) requestIdleCallback(loadNext, { timeout: 12000 });
-      else setTimeout(() => loadNext(null), 900);
-    }
-  };
-  if (window.requestIdleCallback) requestIdleCallback(loadNext, { timeout: 8000 });
-  else setTimeout(() => loadNext(null), 1600);
+// Load the three optional hobby widgets only when someone visits that section.
+const hobbyScripts = new Map();
+function loadHobbies() {
+  for (const src of ["media/ayi-card-pack-v6/ayi-card-pack.js?v=20261215-loadfix",
+                     "media/ayi-squish-four/mount.js?v=20261216-cream", "media/ayi-breeze-v2/ayi-breeze.js"]) {
+    if (hobbyScripts.has(src)) continue;
+    hobbyScripts.set(src,loadScript(src,20000).catch(() => hobbyScripts.delete(src)));
+  }
 }
 async function fetchAsset(path, timeoutMs, cache, format) {
   const controller = new AbortController();
@@ -1893,7 +1861,12 @@ function loadScript(src, ms) { return new Promise((resolve, reject) => {
   document.head.appendChild(script);
 }); }
 async function loadThree() { if (window.THREE) return window.THREE; for (const src of THREE_SRC) { try { await loadScript(src, 6000); if (window.THREE) return window.THREE; } catch (e) {} } return null; }
-function webglOK() { try { const c = document.createElement("canvas"); return !!(window.WebGLRenderingContext && (c.getContext("webgl2") || c.getContext("webgl"))); } catch (e) { return false; } }
+function webglOK() {
+  // Probe the real canvas and reuse its context instead of consuming a spare GPU slot.
+  const canvas=$("#gl"), options={antialias:!isPhone(),alpha:true,powerPreference:"high-performance"};
+  try { return !!(canvas.getContext("webgl2",options) || canvas.getContext("webgl",options)); }
+  catch { return false; }
+}
 
 /* ---------- 搭积木的工具箱 ---------- */
 function makeKit(T) {
@@ -1908,7 +1881,7 @@ function makeKit(T) {
   const rrect = (w, h, r) => { const s = new T.Shape(), x = -w / 2, y = -h / 2; s.moveTo(x + r, y); s.lineTo(x + w - r, y); s.quadraticCurveTo(x + w, y, x + w, y + r); s.lineTo(x + w, y + h - r); s.quadraticCurveTo(x + w, y + h, x + w - r, y + h); s.lineTo(x + r, y + h); s.quadraticCurveTo(x, y + h, x, y + h - r); s.lineTo(x, y + r); s.quadraticCurveTo(x, y, x + r, y); return s; };
   const geoCache = new Map();
   const rboxGeo = (w, h, d, r) => { r = Math.min(r, w / 2 - .001, h / 2 - .001, d / 2 - .001); const key = [w, h, d, r].map(v => v.toFixed(3)).join(); if (geoCache.has(key)) return geoCache.get(key);
-    const g = new T.ExtrudeGeometry(rrect(w - 2 * r, h - 2 * r, Math.max(.001, r * .2)), { depth: Math.max(.001, d - 2 * r), bevelEnabled: true, bevelSize: r, bevelThickness: r, bevelSegments: 3, curveSegments: 4 }); g.translate(0, 0, -(d - 2 * r) / 2); g.computeVertexNormals(); geoCache.set(key, g); return g; };
+    const g = new T.ExtrudeGeometry(rrect(w - 2 * r, h - 2 * r, Math.max(.001, r * .2)), { depth: Math.max(.001, d - 2 * r), bevelEnabled: true, bevelSize: r, bevelThickness: r, bevelSegments: 2, curveSegments: 3 }); g.translate(0, 0, -(d - 2 * r) / 2); g.computeVertexNormals(); geoCache.set(key, g); return g; };
   const K = {
     T, M, mesh, at, rot, grp,
     box: (w, h, d, c) => mesh(new T.BoxGeometry(w, h, d), c),
@@ -2013,7 +1986,7 @@ function at3(o, x, y, z) { o.position.set(x, y, z); return o; }
 
 /* ---------- 场景预设：每个场景 = 配色 + 物件；每个物件是一个“槽位”，可以挂一个模块 ---------- */
 const SCENES = {
-  winterStudio: { name: "冬日书房", loading: "正在布置冬日书房…", P: { night: false }, avatarAt: WINTER_LAYOUT.avatar, build() {} },
+  winterStudio: { name: "冬日书房", loading: "正在布置冬日书房…", P: { night: false }, get avatarAt() { return WINTER_LAYOUT.avatar; }, build() {} },
   studio: { name: "工作台", loading: "正在收拾桌面…", P: { floor: "#E8D6BF", floor2: "#DCC6AA", wall: "#ECE7F1", wall2: "#E2DCEB", trim: "#FFFDF9", island: "#F2E3C6", island2: "#D9C7A6", rug: "#F9C6CC", rug2: "#FFFDF9", lights: true },
     build(K, S, slot) { const { at, grp } = K; const DY = 2.42;
       // desk + chair
@@ -2235,7 +2208,7 @@ function buildAvatar(K, cfg) {
 }
 
 /* Fit the posed skin, since the mesh and the armature can use different units. */
-async function loadWinterAvatar(T, height) {
+async function loadWinterAvatar(T, height, firstRequest) {
   if (!T.GLTFLoader) {
     let loaderError;
     for (let attempt = 0; attempt < 2 && !T.GLTFLoader; attempt++) {
@@ -2249,9 +2222,12 @@ async function loadWinterAvatar(T, height) {
   for (let attempt = 0; attempt < 2; attempt++) {
     const cache = attempt ? "reload" : "default";
     try {
+      // Keep the original, uncompressed rig as a fallback for old browsers and failed decodes.
+      const packed = !attempt && window.MeshoptDecoder?.supported;
+      if (packed) loader.setMeshoptDecoder(window.MeshoptDecoder);
       const [modelBuffer, motionData] = await Promise.all([
-        fetchAsset("./media/ayi-chibi.glb", 14000, cache),
-        fetchAsset("./media/seat-motions.json", 8000, cache, "json")
+        packed ? firstRequest.model : fetchAsset("./media/ayi-chibi.glb", 30000, cache),
+        attempt ? fetchAsset("./media/seat-motions.json", 12000, cache, "json") : firstRequest.motion
       ]);
       gltf = await new Promise((resolve, reject) => {
         let settled = false;
@@ -2494,9 +2470,29 @@ async function loadWinterAvatar(T, height) {
 }
 
 /* ---------- 把所有东西组装起来 ---------- */
+const sceneScriptsReady = new Promise(resolve => document.addEventListener("DOMContentLoaded",resolve,{once:true}));
+async function yieldForInput() {
+  // Leave time to paint and handle navigation between batches of procedural geometry.
+  if (globalThis.scheduler?.yield) await scheduler.yield();
+  else await new Promise(resolve => setTimeout(resolve,0));
+}
 async function boot3D() {
   if (!webglOK()) throw new Error("当前浏览器没有可用的 WebGL，无法启动 3D 小屋。可以重试，或继续浏览平面版。 ");
-  LOADER.to(.2, "正在请 3D 引擎…");
+  LOADER.to(.2);
+  // Start the data requests while the deferred engine and scene modules are in flight.
+  const firstRequest = {};
+  if (SITE.scene === "winterStudio") {
+    firstRequest.model = fetchAsset("./media/ayi-studio-v2.glb", 16000, "default");
+    firstRequest.motion = fetchAsset("./media/seat-motions.json", 12000, "default", "json");
+    // A failed data request can settle before the scripts. loadWinterAvatar handles the retry.
+    Promise.all([firstRequest.model,firstRequest.motion]).catch(()=>{});
+  }
+  await sceneScriptsReady;
+  const bundle = $("#room-core");
+  if (bundle && typeof buildWinterRoom !== "function") {
+    // Retry transient CDN errors without reloading the visitor's open portfolio section.
+    await loadScript(bundle.src + "&retry=1", 15000);
+  }
   const T = await loadThree(); if (!T) throw new Error("3D 引擎加载失败，请检查网络后重试。");
   const room = SITE.room && typeof SITE.room === "object" ? SITE.room : null;
   const CUSTOM = { name: "小房间", loading: "正在布置房间…", P: Object.assign({}, SCENES.studio.P, { lights: false }), build() {} };
@@ -2509,13 +2505,13 @@ async function boot3D() {
   let importedAvatar = null;
   if (winter) {
     LOADER.to(.6, "正在加载角色与座椅动画…");
-    importedAvatar = await loadWinterAvatar(T, WINTER_LAYOUT.avatarHeight);
+    importedAvatar = await loadWinterAvatar(T, WINTER_LAYOUT.avatarHeight, firstRequest);
     showAvatarMaterialPanel(importedAvatar.materials);
   }
   const canvas = $("#gl"), phone = isPhone();
   let renderer; try { renderer = new T.WebGLRenderer({ canvas, antialias: !phone, alpha: true, powerPreference: "high-performance" }); }
   catch (error) { throw new Error("3D 图形初始化失败，可能是设备资源不足。请重试，或继续浏览平面版。"); }
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, phone ? 1.5 : 2)); renderer.setClearColor(0x000000, 0);
+  renderer.setClearColor(0x000000, 0);
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
   if (winter) renderer.shadowMap.type = T.VSMShadowMap;
   const scene = new T.Scene();
@@ -2530,10 +2526,12 @@ async function boot3D() {
   // build scene props + collect slots
   const S = { add: (...o) => o.forEach(x => root.add(x)), lampBulbs: [], lampAt: [], steamAt: [], spin: [] }, slots = [];
   const addSlot = (key, obj, suggest) => slots.push({ key, obj, suggest: suggest || [] });
-  const decor = winter ? buildWinterRoom(K, root, state, addSlot) : null;
+  const decor = winter ? await buildWinterRoom(K, root, state, addSlot, yieldForInput) : null;
+  await yieldForInput();
   const environment = winter ? OutdoorEnvironment.build(K,scene,hemi,sun,decor,{
     mobile:phone,reduced,controls:{time:$("#environment-time"),snow:$("#environment-snow")}
   }) : null;
+  await yieldForInput();
   if (environment) {
     $("#environment-controls").hidden=false; $("#daynight").hidden=true;
     camera.updateProjectionMatrix();
@@ -2558,6 +2556,7 @@ async function boot3D() {
   root.add(av);
   LOADER.to(.75, "快好了…");
 
+  await yieldForInput();
   root.updateMatrixWorld(true);
   const walker=decor?createRoomWalker(T,av,decor.walking,importedAvatar?.seatOffset,importedAvatar?.seatMotion):null;
   // assign modules → slots
@@ -2651,8 +2650,12 @@ async function boot3D() {
     document.body.classList.toggle("hovering",!!hoverId);
   }
   let pointerX=0,pointerY=0;
+  let resolutionScale=1, sampleFrames=0, sampleTime=0;
   function resize() {
     const w=innerWidth,h=innerHeight,aspect=w/h;
+    // Cap total fill rate on Retina and 4K monitors while preserving small-screen detail.
+    const density = Math.min(devicePixelRatio || 1,phone ? 1.5 : 1.75,Math.sqrt(2800000 / Math.max(1,w*h))) * resolutionScale;
+    if (renderer.getPixelRatio() !== density) renderer.setPixelRatio(density);
     renderer.setSize(w,h,false);
     if (winter) {
       // Frame the 16.8 × 11.6 room shell, with enough headroom on very wide displays.
@@ -2756,7 +2759,7 @@ async function boot3D() {
       goal = { t: it.view.t.clone(), r: it.view.r, th: it.view.th, ph: it.view.ph };
       userTh = userPh = userR = 0;
       Object.values(items).forEach(x => x.tag.classList.toggle("on", x.m.id === id));
-      return reduced ? 0 : 650;
+      return reduced ? 0 : 160;
     },
     home() { focusId = null; userTh=userPh=userR=0; goal = Object.assign({}, HOME, { t: HOME.t.clone() }); Object.values(items).forEach(x => x.tag.classList.remove("on")); },
     setProductPanelOpen(open){decor?.setProductPanelOpen(open);},
@@ -2764,16 +2767,41 @@ async function boot3D() {
     night: setNight
   };
   if (!environment) setNight(night);
+  if (openId) {
+    SCENE_API.focus(openId);
+    SCENE_API.setProductPanelOpen(openId === "products");
+  }
+  await yieldForInput();
 
   // loop
   const clock = new T.Clock(); let frame = 0, blinkAt = 2, lastEnvironmentTime = 0;
   const tagPos = [];
+  let lastRender = 0, lastShadow = -1;
+  if (winter) renderer.shadowMap.autoUpdate = false;
   function loop() { requestAnimationFrame(loop); if (document.hidden) return; const elapsed=clock.getDelta(), dt=Math.min(elapsed,.08), t=clock.elapsedTime; frame++;
     // Movement and the mixer share the clock even when a section renders at a lower FPS.
     const walkSpeed=walker?walker.update(dt,camera.position):0;
     if(importedAvatar)importedAvatar.update(dt,walkSpeed,walker?.seatWeight || 0,walker?.seatAnimation || null);
-    if (openId && frame % 3) return;  // 面板打开时降帧省电
-    const k = 1 - Math.exp(-dt * ((down && down.drag) || pinch ? 9 : 3.2)), par = (hoverTag || down || focusId) ? 0 : .4; // 手指拖动 / 捏合时镜头跟得更紧
+    if (frame > 1 && openId && t - lastRender < 1/24) return;
+    // Adapt only after sustained slow frames. Exclude startup, tab switches and time in panels.
+    if (winter && t>1.5 && !openId && elapsed>0 && elapsed<.25 && resolutionScale>.7) {
+      sampleTime+=elapsed;
+      if (++sampleFrames>=48) {
+        if (sampleTime>1.85) {
+          resolutionScale=Math.max(.7,resolutionScale*.83);
+          resize();
+        }
+        sampleTime=sampleFrames=0;
+      }
+    }
+    const renderDt = Math.min(.1, t-lastRender);
+    lastRender = t;
+    // VSM includes two blur passes. Reuse between shadow updates, even at 120 Hz.
+    if (winter && t-lastShadow >= (walkSpeed > 0 ? .032 : .065)) {
+      renderer.shadowMap.needsUpdate = true;
+      lastShadow = t;
+    }
+    const k = 1 - Math.exp(-renderDt * ((down && down.drag) || pinch ? 9 : 3.2)), par = (hoverTag || down || focusId) ? 0 : .4; // 手指拖动 / 捏合时镜头跟得更紧
     cam.t.lerp(goal.t, k); cam.r += (goal.r + (focusId ? 0 : userR) - cam.r) * k;
     cam.th += (goal.th + (focusId ? 0 : userTh) + mx * .12 * par - cam.th) * k; cam.ph += (goal.ph + (focusId ? 0 : userPh) - my * .06 * par - cam.ph) * k;
     if (winter) {
@@ -2837,8 +2865,34 @@ async function boot3D() {
     // bubble above avatar head
     if (bub.classList.contains("show")) { const v = new T.Vector3(av.position.x, av.position.y + hitHeight + .2, av.position.z).project(camera); bub.style.left = (v.x * .5 + .5) * W + "px"; bub.style.top = (-v.y * .5 + .5) * H + "px"; if (performance.now() > bubT || openId) bub.classList.remove("show"); }
   }
-  LOADER.to(.95); loop();
-  setTimeout(() => { LOADER.done(); if (!winter) setTimeout(() => say(((SITE.avatar && SITE.avatar.lines) || ["欢迎～"])[0]), 1200); }, 300);
+  LOADER.to(.9);
+  // Upload the procedural textures in small batches before the first visible render.
+  const textures = new Set();
+  scene.traverseVisible(node => {
+    if (!node.material) return;
+    for (const mat of [].concat(node.material)) {
+      for (const key of ["map","normalMap","roughnessMap","metalnessMap","bumpMap","emissiveMap"]) {
+        const texture=mat[key];
+        if (texture?.image?.width && texture.image.height) textures.add(texture);
+      }
+    }
+  });
+  let batchStart=performance.now();
+  for (const texture of textures) {
+    renderer.initTexture(texture);
+    if (performance.now()-batchStart>6) {
+      await yieldForInput();
+      batchStart=performance.now();
+    }
+  }
+  textures.clear();
+  LOADER.to(.96);
+  loop();
+  requestAnimationFrame(() => {
+    LOADER.done();
+    performance.mark("room:interactive");
+    if (!winter) setTimeout(() => say(((SITE.avatar && SITE.avatar.lines) || ["欢迎～"])[0]), 1200);
+  });
   return true;
 }
 
@@ -2846,18 +2900,16 @@ async function boot3D() {
    8. 启动
    ===================================================================== */
 (async () => {
+  performance.mark("portfolio:interactive");
+  if (/[?&]open=([\w-]+)/.test(location.search)) goTo(RegExp.$1);
   try { await boot3D(); }
   catch (error) {
     console.error("[room boot]", error);
     LOADER.fail(error?.message || "网络或浏览器暂时无法完成场景加载，请重试，或先浏览平面版。");
   }
-  if (/[?&]open=([\w-]+)/.test(location.search)) goTo(RegExp.$1);
 })();
 
 </script>
-<script defer src="./media/ayi-card-pack-v6/ayi-card-pack.js?v=20261215-loadfix" data-ayi-pack="v6"></script>
-<script defer src="./media/ayi-squish-four/mount.js?v=20261216-cream" data-ayi-squeeze="four-2"></script>
-<script defer src="./media/ayi-breeze-v2/ayi-breeze.js"></script>
 <!-- Cloudflare Web Analytics -->
 <script type="module" async fetchpriority="low" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "e0ecf0781f494ed1ba2917959283035a"}'></script>
 <!-- End Cloudflare Web Analytics -->

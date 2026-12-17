@@ -19,7 +19,7 @@ const WINTER_LAYOUT = {
     gifts:[0,-.08,.16],piano:[-.62,-1.51,-.04],map:[0,0,0]}
 };
 
-function buildWinterRoom(K, root, state, slots) {
+async function buildWinterRoom(K, root, state, slots, yieldForInput) {
   const T = K.T, { at, grp } = K;
   const C = { wall: '#F6DCCD', cream: '#F6E5CF', linen: '#E5CAA4', oak: '#E0B180', walnut: '#996945',
     red: '#AD5140', pine: '#4C6042', leaf: '#71805B', brass: '#C59954', shade: '#634B38' };
@@ -327,6 +327,7 @@ function buildWinterRoom(K, root, state, slots) {
   function shadow(x,z,w,d,y=.023) {
     const o=K.plane(w,d,groundShade,true);o.userData.skipPick=true;o.rotation.x=-Math.PI/2;o.material.depthWrite=false;add(root,o,x,y,z);
   }
+  await yieldForInput();
   // Thin board with a layered end-grain edge and staggered, broad oak flooring.
   box(root,16.6,.30,11.6,C.walnut,0,-.235,0,.09);
   box(root,16.52,.095,11.52,'#C69A72',0,-.088,0,.03);
@@ -393,6 +394,7 @@ function buildWinterRoom(K, root, state, slots) {
     // Consolidate the piping per panel, all in the window's local space.
     art.mergeMeshes(win,hems);
   }
+  await yieldForInput();
   // Soft upholstery, welted seats and a knitted throw draped over the left arm.
   const sofa=place('sofa');
   const sofaFabric=art.fabric('linen','#F1DDC4'), welt=art.fabric('linen','#DEC6A8');
@@ -453,6 +455,7 @@ function buildWinterRoom(K, root, state, slots) {
     trim.push(art.cord([[x,y,z],[x-.019,y-.05,z+.009],[x-.026,y-h*.73,z+.022],[x-.016,y-h,z+.029]],.019,yarn,8,5));
   }
   art.mergeMeshes(blanket,trim);
+  await yieldForInput();
   // Hand-tied wreath, positioned on the same axis as the sofa.
   const wreath=place('wreath');
   add(wreath,K.tor(.83,.070,mat('#4C6140')));
@@ -523,6 +526,7 @@ function buildWinterRoom(K, root, state, slots) {
       map: vaporTexture, transparent: true, depthWrite: false
     })));
   }
+  await yieldForInput();
   // Taper each skirt with its own scalloped edge and offset the tips slightly.
   const tree=place('tree');
   cylinder(tree,.17,.22,.88,C.walnut,0,.44,0);
@@ -845,6 +849,7 @@ function buildWinterRoom(K, root, state, slots) {
   const lip=add(lamp,K.tor(.707,.021,mat('#E4C59A')),0,3.12,0);lip.rotation.x=Math.PI/2;
   const lampLight=new T.PointLight('#FFBC79',0,10,1.3);add(lamp,lampLight,0,3.28,.16);
   const treeLight=new T.PointLight('#FFCC82',0,7.2,1.45);add(tree,treeLight,-.35,2.22,.39);
+  await yieldForInput();
   // Register independent groups with the studio slot system.
   function portal(key,node,types){slots(key,node,types);return node;}
   const desk=place('desk');
@@ -907,6 +912,7 @@ function buildWinterRoom(K, root, state, slots) {
     const [x,,z]=WINTER_LAYOUT[key];shadow(x,z,w,d,h);
   }
 
+  await yieldForInput();
   // Work desk, brass task light, paint brushes and the mantel above the corkboard.
   planter(plant,0,0,0,1.88,0,1446265608);
   const work=shelf('workShelf',5.00);
@@ -958,6 +964,7 @@ function buildWinterRoom(K, root, state, slots) {
   for(let i=0;i<4;i++)volume(desk,1.79,1.77+i*.137,-.12,.67,.52,covers[(i+2)%5]).rotation.y=.09*Math.sin(i);
   for(const [x,y] of [[-1.04,.64],[-.13,.58],[.82,.66],[.40,-.40],[1.06,-.27]])ellipse(board,.046,.048,.041,C.brass,x,y,.102);
 
+  await yieldForInput();
   // Forest print, snow globe, greenery and knotted cotton wall hanging.
   place('art',root,K.board(.98,1.26,mat(C.oak),prints.forest));
   const lower=shelf('lowerShelf',2.34),upper=shelf('upperShelf',2.34);
@@ -990,6 +997,7 @@ function buildWinterRoom(K, root, state, slots) {
   const enamel=new T.MeshBasicMaterial({map:snowflake,transparent:true,depthWrite:false});
   add(cup,K.mesh(new T.CylinderGeometry(.239,.223,.31,24,1,true,-.72,1.44),enamel),0,.237,0).castShadow=false;
   loop(table,1.614,.047,'#E4BA88',0,1.053,0);
+  await yieldForInput();
   // The desk objects, piano trimmings and parcels belong to their own hover groups.
   doily(piano,2.39,.799,0,2.366,-.134);
   lantern(piano,-.71,2.38,-.14,.65);
@@ -1034,6 +1042,7 @@ function buildWinterRoom(K, root, state, slots) {
     binding.push(art.cord([[sign*5.19,.041,-floralDepth*.5+.07],[sign*5.20,.045,0],[sign*5.19,.041,floralDepth*.5-.07]],.035,edgeMat,32));
   }
   art.mergeMeshes(flowerRug,binding);
+  await yieldForInput();
   art.ropeRug(roundRug);
   const stuffedPouf=pouf.children[0];
   stuffedPouf.material=textile(768,384,(c,w,h)=>{
@@ -1056,6 +1065,7 @@ function buildWinterRoom(K, root, state, slots) {
     winterPrints(K,historicalRandom(223432043)).knit(c,w,h,8);
   },.013);
   for(const r of [.20,.35])loop(pouf,r,.014,'#B0B2AB',0,1.027,0);
+  await yieldForInput();
   const lavender=art.fabric('plush','#A7B6D3'),creamPlush=art.fabric('plush','#F4DEBF');
   const pinkPlush=art.fabric('plush','#ECBBAA'),blueVelvet=art.fabric('plush','#5887A6');
   const faceInk=new T.MeshStandardMaterial({color:'#413632',roughness:.38});
@@ -1126,6 +1136,7 @@ function buildWinterRoom(K, root, state, slots) {
     const shade=add(table,K.plane(w,d,groundShade,true),node.position.x,1.084,node.position.z);
     shade.rotation.x=-Math.PI/2;shade.material.depthWrite=false;
   }
+  await yieldForInput();
   // Batch opaque, grain-finished details inside one movable group at a time.
   // Exclude named child groups, glass, textiles, lights and animated materials.
   const detailMaterial=new T.MeshStandardMaterial({map:grain,roughness:1,vertexColors:true});
@@ -1166,11 +1177,19 @@ function buildWinterRoom(K, root, state, slots) {
   root.updateMatrixWorld(true);
   snowGlobes.forEach(globe=>batchDetails(globe.object));
   parcelEffects.forEach(parcel=>batchDetails(parcel.lid));
+  let batchStart=performance.now();
   for(const group of [chair,desk,laptop,board,books,phone,piano,bench,plant,cabinet,tree,
     ...gifts,wreath,sofa,lamp,work,upper,lower,hanging,cup,table.getObjectByName('vase'),
-    rabbit,pouf,roundRug,win])batchDetails(group);
+    rabbit,pouf,roundRug,win]){
+    batchDetails(group);
+    if(performance.now()-batchStart>14){
+      await yieldForInput();
+      batchStart=performance.now();
+    }
+  }
 
 
+  await yieldForInput();
   const controls = new Map();
   let treeLevel=0, lampLevel=0, treeOverride=null, lampOverride=null;
 
